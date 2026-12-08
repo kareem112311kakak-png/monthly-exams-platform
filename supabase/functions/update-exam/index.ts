@@ -75,19 +75,6 @@ Deno.serve(async (req: Request) => {
     }
 
     if (body.action === "update_questions") {
-      const { count: attemptCount } = await admin.supabase
-        .from("exam_attempts")
-        .select("id", { count: "exact", head: true })
-        .eq("exam_id", examId);
-
-      if ((attemptCount ?? 0) > 0) {
-        throw new HttpError(
-          "CANNOT_MODIFY_QUESTIONS_WITH_ATTEMPTS",
-          "لا يمكن تعديل الأسئلة بعد بدء وجود محاولات مسجلة",
-          409,
-        );
-      }
-
       const normalized = validateQuestionsPayload(body.questions);
       for (const q of normalized) {
         const { error: qUpdErr } = await admin.supabase
