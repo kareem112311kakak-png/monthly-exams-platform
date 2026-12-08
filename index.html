@@ -145,6 +145,36 @@
       min-height: 34px;
     }
 
+    .btn-soft-primary {
+      background-color: var(--primary-soft);
+      color: var(--primary-text);
+      border-color: rgba(15, 118, 110, 0.22);
+    }
+    .btn-soft-primary:hover:not(:disabled) {
+      background-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-soft-warning {
+      background-color: var(--warning-soft);
+      color: var(--warning);
+      border-color: var(--warning-border);
+    }
+    .btn-soft-warning:hover:not(:disabled) {
+      background-color: var(--warning);
+      color: #ffffff;
+    }
+
+    .btn-soft-danger {
+      background-color: var(--danger-soft);
+      color: var(--danger);
+      border-color: var(--danger-border);
+    }
+    .btn-soft-danger:hover:not(:disabled) {
+      background-color: var(--danger);
+      color: #ffffff;
+    }
+
     /* Cards & Surfaces */
     .card {
       background-color: var(--bg-surface);
@@ -422,8 +452,9 @@
       overflow: auto;
       max-inline-size: 100%;
       border: 1px solid var(--border-color);
-      border-radius: var(--radius-sm);
+      border-radius: var(--radius-md);
       background: var(--bg-surface);
+      box-shadow: var(--shadow-sm);
       container-type: inline-size;
     }
 
@@ -431,7 +462,7 @@
       width: 100%;
       border-collapse: separate;
       border-spacing: 0;
-      font-size: 0.9rem;
+      font-size: 0.92rem;
     }
 
     .data-table thead {
@@ -442,10 +473,29 @@
     }
 
     .data-table th, .data-table td {
-      padding: 0.75rem 0.9rem;
+      padding: 0.9rem 1.15rem;
       text-align: start;
       border-bottom: 1px solid var(--border-color);
       vertical-align: middle;
+    }
+
+    .data-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .exam-title-cell {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      white-space: nowrap;
+    }
+
+    .exam-actions-cell {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 0.45rem;
+      flex-wrap: nowrap;
     }
 
     .data-table th {
@@ -978,9 +1028,8 @@
           <table class="data-table">
             <thead>
               <tr>
-                <th>اسم الاختبار</th>
-                <th>الحالة</th>
-                <th>الإجراءات</th>
+                <th>الاختبار</th>
+                <th style="text-align: end;">الإجراءات</th>
               </tr>
             </thead>
             <tbody id="exams-table-body"></tbody>
@@ -1844,7 +1893,7 @@
         async loadList() {
           const tbody = document.getElementById("exams-table-body");
           UIManager.clear(tbody);
-          tbody.appendChild(UIManager.el("tr", {}, UIManager.el("td", { colSpan: "3", text: "جاري التحميل..." })));
+          tbody.appendChild(UIManager.el("tr", {}, UIManager.el("td", { colSpan: "2", text: "جاري التحميل..." })));
 
           try {
             const data = await SupabaseClient.callFunction("get-exam-results", {
@@ -1856,6 +1905,7 @@
             this.renderTable(data.exams || []);
             this.renderPagination(data.pagination);
             this.populateExamSelects(data.exams || []);
+            UIManager.refreshIcons();
           } catch (err) {
             UIManager.toast(err.message, "error");
           }
@@ -1884,75 +1934,50 @@
           const tbody = document.getElementById("exams-table-body");
           UIManager.clear(tbody);
           if (exams.length === 0) {
-            tbody.appendChild(UIManager.el("tr", {}, UIManager.el("td", { colSpan: "3", className: "empty-state", text: "لا توجد اختبارات حاليًا." })));
+            tbody.appendChild(UIManager.el("tr", {}, UIManager.el("td", { colSpan: "2", className: "empty-state", text: "لا توجد اختبارات حاليًا." })));
             return;
           }
 
+          const iconBtn = (cls, icon, label, onClick) =>
+            UIManager.el("button", { type: "button", className: `btn ${cls} btn-sm`, onClick }, [
+              UIManager.el("i", { "data-lucide": icon, style: "width:14px; height:14px;" }),
+              UIManager.el("span", { text: label })
+            ]);
+
           exams.forEach((ex) => {
-            const actions = UIManager.el("div", { style: "display:flex; gap:0.4rem; flex-wrap:nowrap; align-items:center;" });
+            const actions = UIManager.el("div", { className: "exam-actions-cell" });
 
             if (ex.status === "draft" || ex.status === "closed") {
-              actions.appendChild(UIManager.el("button", {
-                type: "button",
-                className: "btn btn-primary btn-sm",
-                text: "فتح",
-                onClick: () => this.publishExam(ex)
-              }));
+              actions.appendChild(iconBtn("btn-soft-primary", "play", "فتح", () => this.publishExam(ex)));
             }
             if (ex.status === "published") {
-              actions.appendChild(UIManager.el("button", {
-                type: "button",
-                className: "btn btn-danger btn-sm",
-                text: "إغلاق",
-                onClick: () => this.closeExam(ex)
-              }));
+              actions.appendChild(iconBtn("btn-soft-warning", "pause", "إغلاق", () => this.closeExam(ex)));
             }
 
-            actions.appendChild(UIManager.el("button", {
-              type: "button",
-              className: "btn btn-secondary btn-sm",
-              text: "الأسئلة",
-              onClick: () => this.previewQuestions(ex)
+            actions.appendChild(iconBtn("btn-secondary", "list-checks", "الأسئلة", () => this.previewQuestions(ex)));
+            actions.appendChild(iconBtn("btn-secondary", "users", "الطلاب", () => {
+              document.getElementById("students-exam-filter").value = ex.id;
+              StudentManager.examId = ex.id;
+              StudentManager.page = 1;
+              AppRouter.switchAdminTab("students");
             }));
-            actions.appendChild(UIManager.el("button", {
-              type: "button",
-              className: "btn btn-secondary btn-sm",
-              text: "الطلاب",
-              onClick: () => {
-                document.getElementById("students-exam-filter").value = ex.id;
-                StudentManager.examId = ex.id;
-                StudentManager.page = 1;
-                AppRouter.switchAdminTab("students");
-              }
+            actions.appendChild(iconBtn("btn-secondary", "bar-chart-2", "النتائج", () => {
+              document.getElementById("results-exam-select").value = ex.id;
+              ResultsManager.examId = ex.id;
+              ResultsManager.page = 1;
+              AppRouter.switchAdminTab("results");
             }));
-            actions.appendChild(UIManager.el("button", {
-              type: "button",
-              className: "btn btn-secondary btn-sm",
-              text: "النتائج",
-              onClick: () => {
-                document.getElementById("results-exam-select").value = ex.id;
-                ResultsManager.examId = ex.id;
-                ResultsManager.page = 1;
-                AppRouter.switchAdminTab("results");
-              }
-            }));
-            actions.appendChild(UIManager.el("button", {
-              type: "button",
-              className: "btn btn-ghost btn-sm",
-              text: "تعديل الاسم",
-              onClick: () => this.renameExam(ex)
-            }));
-            actions.appendChild(UIManager.el("button", {
-              type: "button",
-              className: "btn btn-danger btn-sm",
-              text: "حذف",
-              onClick: () => this.deleteExam(ex)
-            }));
+            actions.appendChild(iconBtn("btn-secondary", "pencil", "تعديل الاسم", () => this.renameExam(ex)));
+            actions.appendChild(iconBtn("btn-soft-danger", "trash-2", "حذف", () => this.deleteExam(ex)));
+
+            const titleAndStatus = UIManager.el("div", { className: "exam-title-cell" }, [
+              UIManager.el("span", { style: "font-weight:700; color:var(--text-primary);", text: ex.title }),
+              UIManager.statusBadge(ex.status)
+            ]);
 
             tbody.appendChild(UIManager.el("tr", {}, [
-              UIManager.el("td", { "data-label": "اسم الاختبار", style: "font-weight:600; white-space:nowrap;", text: ex.title }),
-              UIManager.el("td", { "data-label": "الحالة", style: "white-space:nowrap;" }, UIManager.statusBadge(ex.status)),
-              UIManager.el("td", { "data-label": "الإجراءات", style: "white-space:nowrap;" }, actions)
+              UIManager.el("td", { "data-label": "الاختبار" }, titleAndStatus),
+              UIManager.el("td", { "data-label": "الإجراءات" }, actions)
             ]));
           });
         },
