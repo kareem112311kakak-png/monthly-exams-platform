@@ -307,6 +307,75 @@
       }
     }
 
+    /* Modern File Dropzone */
+    .file-dropzone {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      padding: 0.95rem 1.1rem;
+      border: 1.5px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      background-color: var(--bg-subtle);
+      cursor: pointer;
+      transition: border-color var(--transition), background-color var(--transition), box-shadow var(--transition);
+      min-height: 68px;
+    }
+
+    .file-dropzone:hover,
+    .file-dropzone.dragover {
+      border-color: var(--primary);
+      background-color: var(--primary-soft);
+    }
+
+    .file-dropzone.has-file {
+      border-style: solid;
+      border-color: var(--primary);
+      background-color: var(--bg-surface);
+    }
+
+    .file-dropzone-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      color: var(--primary);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .file-dropzone-text {
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+      min-width: 0;
+    }
+
+    .file-dropzone-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .file-dropzone-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .file-input-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
     /* Floating Label Inputs (RTL) */
     .floating-field {
       position: relative;
@@ -1120,7 +1189,7 @@
             <input type="text" id="new-exam-title" class="form-input" placeholder="مثال: الاختبار الشهري الأول - إدارة الأعمال" required />
           </div>
 
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem;">
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem;">
             <div class="form-group">
               <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap;">
                 <label class="form-label" for="questions-excel-input">ملف Excel للأسئلة (10 أسئلة بالضبط) *</label>
@@ -1129,8 +1198,14 @@
                   <span>تحميل نموذج الأسئلة</span>
                 </button>
               </div>
-              <input type="file" id="questions-excel-input" class="form-input" accept=".xlsx,.xls" required />
-              <small style="color: var(--text-muted);">الأعمدة: question, option_a, option_b, option_c, option_d, correct_answer</small>
+              <label class="file-dropzone" id="questions-dropzone" for="questions-excel-input">
+                <div class="file-dropzone-icon"><i data-lucide="file-spreadsheet"></i></div>
+                <div class="file-dropzone-text">
+                  <span class="file-dropzone-title" id="questions-file-label">اضغط لاختيار ملف الأسئلة (.xlsx)</span>
+                  <span class="file-dropzone-sub">أو اسحب الملف وأفلته هنا</span>
+                </div>
+                <input type="file" id="questions-excel-input" class="file-input-hidden" accept=".xlsx,.xls" required />
+              </label>
             </div>
 
             <div class="form-group">
@@ -1141,8 +1216,14 @@
                   <span>تحميل نموذج الطلاب</span>
                 </button>
               </div>
-              <input type="file" id="students-excel-input" class="form-input" accept=".xlsx,.xls" />
-              <small style="color: var(--text-muted);">الأعمدة: national_id, student_name</small>
+              <label class="file-dropzone" id="students-dropzone" for="students-excel-input">
+                <div class="file-dropzone-icon"><i data-lucide="users"></i></div>
+                <div class="file-dropzone-text">
+                  <span class="file-dropzone-title" id="students-file-label">اضغط لاختيار ملف الطلاب (.xlsx)</span>
+                  <span class="file-dropzone-sub">أو اسحب الملف وأفلته هنا</span>
+                </div>
+                <input type="file" id="students-excel-input" class="file-input-hidden" accept=".xlsx,.xls" />
+              </label>
             </div>
           </div>
 
@@ -1816,7 +1897,35 @@
             }
           });
 
-          // Create Exam File Inputs
+          // Create Exam File Inputs & Dropzones
+          const bindDropzone = (zoneId, inputId, labelId, defaultText) => {
+            const zone = document.getElementById(zoneId);
+            const input = document.getElementById(inputId);
+            const label = document.getElementById(labelId);
+            const updateLabel = (file) => {
+              if (file) {
+                label.textContent = file.name;
+                zone.classList.add("has-file");
+              } else {
+                label.textContent = defaultText;
+                zone.classList.remove("has-file");
+              }
+            };
+            input.addEventListener("change", () => updateLabel(input.files?.[0]));
+            zone.addEventListener("dragover", (e) => { e.preventDefault(); zone.classList.add("dragover"); });
+            zone.addEventListener("dragleave", () => zone.classList.remove("dragover"));
+            zone.addEventListener("drop", (e) => {
+              e.preventDefault();
+              zone.classList.remove("dragover");
+              if (e.dataTransfer?.files?.length) {
+                input.files = e.dataTransfer.files;
+                input.dispatchEvent(new Event("change"));
+              }
+            });
+          };
+          bindDropzone("questions-dropzone", "questions-excel-input", "questions-file-label", "اضغط لاختيار ملف الأسئلة (.xlsx)");
+          bindDropzone("students-dropzone", "students-excel-input", "students-file-label", "اضغط لاختيار ملف الطلاب (.xlsx)");
+
           document.getElementById("questions-excel-input").addEventListener("change", async (e) => {
             const alertEl = document.getElementById("create-exam-alert");
             const previewBox = document.getElementById("questions-preview-box");
@@ -1909,6 +2018,10 @@
 
             UIManager.toast("تم إنشاء الاختبار بنجاح", "success");
             document.getElementById("create-exam-form").reset();
+            document.getElementById("questions-file-label").textContent = "اضغط لاختيار ملف الأسئلة (.xlsx)";
+            document.getElementById("students-file-label").textContent = "اضغط لاختيار ملف الطلاب (.xlsx)";
+            document.getElementById("questions-dropzone").classList.remove("has-file");
+            document.getElementById("students-dropzone").classList.remove("has-file");
             document.getElementById("questions-preview-box").classList.add("hidden");
             document.getElementById("students-preview-box").classList.add("hidden");
             this.parsedQuestions = null;
