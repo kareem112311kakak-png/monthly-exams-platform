@@ -951,6 +951,26 @@
       margin-bottom: 1rem;
     }
 
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 0.75rem 1rem;
+      margin-bottom: 1rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .filter-bar .form-input,
+    .filter-bar .form-select {
+      min-height: 38px;
+      padding: 0.45rem 0.85rem;
+      font-size: 0.9rem;
+    }
+
     .pagination {
       display: flex;
       align-items: center;
@@ -1262,13 +1282,13 @@
       <!-- TAB 4: Students Directory & Exam Roster -->
       <section id="tab-students" class="admin-tab hidden">
         <div class="toolbar">
-          <h2 style="margin: 0; font-size: 1.3rem;">إدارة الطلاب</h2>
+          <div style="display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap;">
+            <h2 style="margin: 0; font-size: 1.3rem;">إدارة الطلاب</h2>
+            <span id="students-exam-badge" class="badge badge-published hidden"></span>
+            <button type="button" id="students-show-all-btn" class="btn btn-ghost btn-sm hidden">عرض جميع الطلاب</button>
+          </div>
           <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-            <select id="students-exam-filter" class="form-select" style="width: 240px; min-height: 38px;">
-              <option value="">السجل العام للطلاب (الكل)</option>
-            </select>
-            <input type="search" id="students-search-input" class="form-input" style="width: 210px; min-height: 38px;" placeholder="بحث بالاسم أو الهوية..." />
-            <button type="button" id="open-add-student-modal-btn" class="btn btn-primary btn-sm hidden">
+            <button type="button" id="open-add-student-modal-btn" class="btn btn-primary btn-sm">
               <i data-lucide="user-plus"></i>
               <span>إضافة طالب يدويًا</span>
             </button>
@@ -1277,6 +1297,15 @@
               <span>استيراد Excel</span>
             </button>
           </div>
+        </div>
+
+        <div class="filter-bar">
+          <input type="search" id="students-search-input" class="form-input" style="flex: 1; min-width: 220px;" placeholder="ابحث عن طالب بالاسم أو رقم الهوية..." />
+          <select id="students-status-filter" class="form-select hidden" style="width: 190px;">
+            <option value="all">جميع الحالات</option>
+            <option value="completed">مكتمل</option>
+            <option value="pending">لم يؤد الاختبار</option>
+          </select>
         </div>
 
         <div class="table-wrapper" tabindex="0" role="region" aria-label="جدول الطلاب">
@@ -1300,16 +1329,22 @@
       <section id="tab-results" class="admin-tab hidden">
         <div class="toolbar">
           <h2 style="margin: 0; font-size: 1.3rem;">النتائج والتقارير</h2>
-          <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-            <select id="results-exam-select" class="form-select" style="width: 260px; min-height: 38px;">
-              <option value="">اختر الاختبار...</option>
-            </select>
-            <input type="search" id="results-search-input" class="form-input" style="width: 200px; min-height: 38px;" placeholder="بحث بالاسم أو الهوية..." />
-            <button type="button" id="export-results-btn" class="btn btn-primary btn-sm" disabled>
-              <i data-lucide="download"></i>
-              <span>تصدير النتائج Excel</span>
-            </button>
-          </div>
+          <button type="button" id="export-results-btn" class="btn btn-primary btn-sm" disabled>
+            <i data-lucide="download"></i>
+            <span>تصدير النتائج Excel</span>
+          </button>
+        </div>
+
+        <div class="filter-bar">
+          <select id="results-exam-select" class="form-select" style="min-width: 220px; flex: 1;">
+            <option value="">اختر الاختبار...</option>
+          </select>
+          <input type="search" id="results-search-input" class="form-input" style="min-width: 220px; flex: 1;" placeholder="ابحث عن طالب بالاسم أو رقم الهوية..." />
+          <select id="results-status-filter" class="form-select" style="width: 190px;">
+            <option value="all">جميع الحالات</option>
+            <option value="completed">مكتمل</option>
+            <option value="pending">لم يؤد الاختبار</option>
+          </select>
         </div>
 
         <div class="stats-grid hidden" id="results-stats-grid">
@@ -1368,6 +1403,12 @@
     <form id="add-student-form">
       <div class="dialog-body">
         <div class="form-group">
+          <label class="form-label" for="manual-student-exam">الاختبار</label>
+          <select id="manual-student-exam" class="form-select" required>
+            <option value="">اختر الاختبار...</option>
+          </select>
+        </div>
+        <div class="form-group">
           <label class="form-label" for="manual-student-nid">رقم الهوية</label>
           <input
             type="text"
@@ -1384,7 +1425,7 @@
         </div>
         <div class="form-group">
           <label class="form-label" for="manual-student-name">اسم الطالب</label>
-          <input type="text" id="manual-student-name" class="form-input" required />
+          <input type="text" id="manual-student-name" class="form-input" placeholder="أدخل اسم الطالب الثلاثي" required />
         </div>
       </div>
       <div class="dialog-footer">
@@ -1402,6 +1443,12 @@
     </div>
     <form id="import-students-form">
       <div class="dialog-body">
+        <div class="form-group">
+          <label class="form-label" for="modal-import-exam">ربط الطلاب باختبار (اختياري)</label>
+          <select id="modal-import-exam" class="form-select">
+            <option value="">السجل العام للطلاب فقط</option>
+          </select>
+        </div>
         <div class="form-group">
           <label class="form-label" for="modal-students-file">اختر ملف Excel (national_id, student_name)</label>
           <input type="file" id="modal-students-file" class="form-input" accept=".xlsx,.xls" required />
@@ -2056,20 +2103,19 @@
 
         populateExamSelects(exams) {
           const selects = [
-            document.getElementById("students-exam-filter"),
-            document.getElementById("results-exam-select")
+            { el: document.getElementById("results-exam-select"), emptyLabel: "اختر الاختبار..." },
+            { el: document.getElementById("manual-student-exam"), emptyLabel: "اختر الاختبار..." },
+            { el: document.getElementById("modal-import-exam"), emptyLabel: "السجل العام للطلاب فقط" }
           ];
-          selects.forEach((sel, idx) => {
-            const current = sel.value;
-            UIManager.clear(sel);
-            sel.appendChild(UIManager.el("option", {
-              value: "",
-              text: idx === 0 ? "السجل العام للطلاب (الكل)" : "اختر الاختبار..."
-            }));
+          selects.forEach(({ el, emptyLabel }) => {
+            if (!el) return;
+            const current = el.value;
+            UIManager.clear(el);
+            el.appendChild(UIManager.el("option", { value: "", text: emptyLabel }));
             exams.forEach((ex) => {
-              sel.appendChild(UIManager.el("option", { value: ex.id, text: ex.title }));
+              el.appendChild(UIManager.el("option", { value: ex.id, text: ex.title }));
             });
-            if (current) sel.value = current;
+            if (current) el.value = current;
           });
         },
 
@@ -2099,7 +2145,6 @@
 
             actions.appendChild(iconBtn("btn-secondary", "list-checks", "الأسئلة", () => this.previewQuestions(ex)));
             actions.appendChild(iconBtn("btn-secondary", "users", "الطلاب", () => {
-              document.getElementById("students-exam-filter").value = ex.id;
               StudentManager.examId = ex.id;
               StudentManager.page = 1;
               AppRouter.switchAdminTab("students");
@@ -2329,11 +2374,14 @@
         page: 1,
         pageSize: 25,
         search: "",
+        statusFilter: "all",
         importBatch: null,
 
         init() {
-          document.getElementById("students-exam-filter").addEventListener("change", (e) => {
-            this.examId = e.target.value;
+          document.getElementById("students-show-all-btn").addEventListener("click", () => {
+            this.examId = "";
+            this.statusFilter = "all";
+            document.getElementById("students-status-filter").value = "all";
             this.page = 1;
             AppRouter.syncHash();
             this.load();
@@ -2343,10 +2391,21 @@
             this.page = 1;
             this.load();
           });
+          document.getElementById("students-status-filter").addEventListener("change", (e) => {
+            this.statusFilter = e.target.value;
+            this.page = 1;
+            this.load();
+          });
 
           const addDlg = document.getElementById("add-student-dialog");
           document.getElementById("open-add-student-modal-btn").addEventListener("click", () => {
             document.getElementById("add-student-form").reset();
+            const examSel = document.getElementById("manual-student-exam");
+            if (this.examId) {
+              examSel.value = this.examId;
+            } else if (examSel.options.length === 2) {
+              examSel.selectedIndex = 1;
+            }
             addDlg.showModal();
           });
           document.getElementById("close-add-student-btn").addEventListener("click", () => addDlg.close());
@@ -2354,7 +2413,8 @@
 
           document.getElementById("add-student-form").addEventListener("submit", async (e) => {
             e.preventDefault();
-            if (!this.examId) return;
+            const targetExamId = document.getElementById("manual-student-exam").value;
+            if (!targetExamId) return UIManager.toast("الرجاء اختيار الاختبار", "error");
             const nid = ValidationManager.normalizeNationalId(document.getElementById("manual-student-nid").value);
             const fullName = document.getElementById("manual-student-name").value.trim();
             const err = ValidationManager.validateNationalId(nid);
@@ -2363,7 +2423,7 @@
 
             try {
               await SupabaseClient.callFunction("add-exam-student", {
-                exam_id: this.examId,
+                exam_id: targetExamId,
                 national_id: nid,
                 full_name: fullName
               }, { authToken: AuthManager.getToken() });
@@ -2378,6 +2438,8 @@
           const impDlg = document.getElementById("import-students-dialog");
           document.getElementById("open-import-students-modal-btn").addEventListener("click", () => {
             document.getElementById("import-students-form").reset();
+            const impExamSel = document.getElementById("modal-import-exam");
+            if (this.examId) impExamSel.value = this.examId;
             document.getElementById("modal-import-preview").classList.add("hidden");
             document.getElementById("confirm-import-students-btn").disabled = true;
             this.importBatch = null;
@@ -2405,9 +2467,10 @@
           document.getElementById("import-students-form").addEventListener("submit", async (e) => {
             e.preventDefault();
             if (!this.importBatch || this.importBatch.length === 0) return;
+            const targetExamId = document.getElementById("modal-import-exam").value || this.examId || null;
             try {
               const res = await SupabaseClient.callFunction("import-students", {
-                exam_id: this.examId || null,
+                exam_id: targetExamId,
                 students: this.importBatch
               }, { authToken: AuthManager.getToken(), timeoutMs: 45000 });
               impDlg.close();
@@ -2420,8 +2483,12 @@
         },
 
         async load() {
-          const addBtn = document.getElementById("open-add-student-modal-btn");
-          addBtn.classList.toggle("hidden", !this.examId);
+          const badge = document.getElementById("students-exam-badge");
+          const showAllBtn = document.getElementById("students-show-all-btn");
+          const statusSel = document.getElementById("students-status-filter");
+          badge.classList.toggle("hidden", !this.examId);
+          showAllBtn.classList.toggle("hidden", !this.examId);
+          statusSel.classList.toggle("hidden", !this.examId);
 
           const tbody = document.getElementById("students-table-body");
           UIManager.clear(tbody);
@@ -2433,7 +2500,13 @@
               : { action: "students", page: this.page, page_size: this.pageSize, search: this.search };
 
             const data = await SupabaseClient.callFunction("get-exam-results", payload, { authToken: AuthManager.getToken() });
-            const list = this.examId ? (data.rows || []) : (data.students || []);
+            if (this.examId && data.exam?.title) {
+              badge.textContent = data.exam.title;
+            }
+            let list = this.examId ? (data.rows || []) : (data.students || []);
+            if (this.examId && this.statusFilter !== "all") {
+              list = list.filter((st) => (this.statusFilter === "completed" ? st.completed : !st.completed));
+            }
 
             UIManager.clear(tbody);
             if (list.length === 0) {
@@ -2519,6 +2592,7 @@
         page: 1,
         pageSize: 25,
         search: "",
+        statusFilter: "all",
 
         init() {
           document.getElementById("results-exam-select").addEventListener("change", (e) => {
@@ -2529,6 +2603,11 @@
           });
           document.getElementById("results-search-input").addEventListener("input", (e) => {
             this.search = e.target.value.trim();
+            this.page = 1;
+            this.load();
+          });
+          document.getElementById("results-status-filter").addEventListener("change", (e) => {
+            this.statusFilter = e.target.value;
             this.page = 1;
             this.load();
           });
@@ -2571,7 +2650,10 @@
             document.getElementById("res-min").textContent = s.lowest_score ?? 0;
 
             UIManager.clear(tbody);
-            const rows = data.rows || [];
+            let rows = data.rows || [];
+            if (this.statusFilter !== "all") {
+              rows = rows.filter((r) => (this.statusFilter === "completed" ? r.completed : !r.completed));
+            }
             if (rows.length === 0) {
               tbody.appendChild(UIManager.el("tr", {}, UIManager.el("td", { colSpan: "6", className: "empty-state", text: "لا توجد نتائج مطابقة." })));
             } else {
