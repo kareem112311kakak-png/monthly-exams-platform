@@ -456,6 +456,11 @@
       justify-content: center;
     }
 
+    .student-container.exam-active {
+      justify-content: flex-start;
+      padding-top: 1.5rem;
+    }
+
     .student-login-card {
       width: 100%;
       max-width: 450px;
@@ -504,19 +509,24 @@
     .footer-admin-link {
       display: inline-flex;
       align-items: center;
-      gap: 0.4rem;
-      padding: 0.4rem 0.9rem;
+      gap: 0.45rem;
+      padding: 0.5rem 1.15rem;
       border-radius: 999px;
-      font-size: 0.84rem;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      box-shadow: var(--shadow-sm);
+      font-size: 0.85rem;
       font-weight: 600;
-      color: var(--text-muted);
+      color: var(--text-secondary);
       text-decoration: none;
-      transition: background-color var(--transition), color var(--transition);
+      transition: background-color var(--transition), color var(--transition), border-color var(--transition), transform var(--transition);
     }
 
     .footer-admin-link:hover {
-      background-color: rgba(15, 23, 42, 0.05);
-      color: var(--text-primary);
+      background-color: var(--bg-hover);
+      border-color: var(--border-strong);
+      color: var(--primary-text);
+      transform: translateY(-1px);
     }
 
     .brand-icon {
@@ -785,7 +795,7 @@
       </p>
     </section>
 
-    <footer style="text-align: center; margin-top: 1.25rem;">
+    <footer id="student-portal-footer" style="text-align: center; margin-top: 1.35rem;">
       <a href="#admin" id="go-admin-link" class="footer-admin-link">
         <i data-lucide="shield-check" style="width: 15px; height: 15px;"></i>
         <span>دخول بوابة الإدارة</span>
@@ -2117,6 +2127,7 @@
           document.getElementById("students-exam-filter").addEventListener("change", (e) => {
             this.examId = e.target.value;
             this.page = 1;
+            AppRouter.syncHash();
             this.load();
           });
           document.getElementById("students-search-input").addEventListener("input", (e) => {
@@ -2305,6 +2316,7 @@
           document.getElementById("results-exam-select").addEventListener("change", (e) => {
             this.examId = e.target.value;
             this.page = 1;
+            AppRouter.syncHash();
             this.load();
           });
           document.getElementById("results-search-input").addEventListener("input", (e) => {
@@ -2396,11 +2408,13 @@
          11. ExamSessionManager (Student Exam Flow & Offline Draft)
          --------------------------------------------------------- */
       const ExamSessionManager = {
+        ACTIVE_SESSION_KEY: "si_active_student_exam",
         sessionToken: null,
         examId: null,
         nationalId: null,
         questions: [],
         answers: {},
+        urlExamId: null,
 
         draftKey(examId, nid) {
           return `exam_draft_${examId}_${nid}`;
@@ -2424,8 +2438,57 @@
         },
 
         clearDraft() {
-          if (!this.examId || !this.nationalId) return;
-          localStorage.removeItem(this.draftKey(this.examId, this.nationalId));
+          if (this.examId && this.nationalId) {
+            localStorage.removeItem(this.draftKey(this.examId, this.nationalId));
+          }
+          sessionStorage.removeItem(this.ACTIVE_SESSION_KEY);
+        },
+
+        saveActiveSession(data, nid) {
+          try {
+            sessionStorage.setItem(this.ACTIVE_SESSION_KEY, JSON.stringify({
+              session_token: data.session_token,
+              exam: data.exam,
+              student: data.student,
+              questions: data.questions,
+              national_id: nid
+            }));
+          } catch {}
+        },
+
+        restoreActiveSession() {
+          try {
+            const raw = sessionStorage.getItem(this.ACTIVE_SESSION_KEY);
+            if (!raw) return false;
+            const saved = JSON.parse(raw);
+            if (!saved?.session_token || !saved?.exam?.id || !Array.isArray(saved?.questions)) return false;
+            this.activateExamSession(saved, saved.national_id);
+            return true;
+          } catch {
+            return false;
+          }
+        },
+
+        activateExamSession(data, nid) {
+          this.sessionToken = data.session_token;
+          this.examId = data.exam.id;
+          this.nationalId = nid;
+          this.questions = data.questions || [];
+
+          const draft = this.loadDraft(this.examId, this.nationalId);
+          this.answers = draft.answers || {};
+
+          document.getElementById("active-exam-title").textContent = data.exam.title;
+          document.getElementById("active-student-name").textContent = `الطالب: ${data.student.full_name}`;
+
+          this.renderQuestions();
+          document.getElementById("view-student").classList.add("exam-active");
+          document.getElementById("student-login-section").classList.add("hidden");
+          document.getElementById("student-portal-footer").classList.add("hidden");
+          document.getElementById("student-exam-section").classList.remove("hidden");
+          if (location.hash !== "#exam") {
+            history.replaceState(null, "", "#exam");
+          }
         },
 
         getOrCreateIdempotencyKey() {
@@ -2467,21 +2530,8 @@
             if (this.urlExamId) payload.exam_id = this.urlExamId;
 
             const data = await SupabaseClient.callFunction("get-exam-access", payload);
-
-            this.sessionToken = data.session_token;
-            this.examId = data.exam.id;
-            this.nationalId = nid;
-            this.questions = data.questions || [];
-
-            const draft = this.loadDraft(this.examId, this.nationalId);
-            this.answers = draft.answers || {};
-
-            document.getElementById("active-exam-title").textContent = data.exam.title;
-            document.getElementById("active-student-name").textContent = `الطالب: ${data.student.full_name}`;
-
-            this.renderQuestions();
-            document.getElementById("student-login-section").classList.add("hidden");
-            document.getElementById("student-exam-section").classList.remove("hidden");
+            this.saveActiveSession(data, nid);
+            this.activateExamSession(data, nid);
           } catch (err) {
             UIManager.showAlert(alertEl, err.message, "danger");
           } finally {
@@ -2627,7 +2677,9 @@
 
             this.pendingIdempotencyKey = null;
             ExamSessionManager.clearDraft();
+            document.getElementById("view-student").classList.remove("exam-active");
             document.getElementById("student-exam-section").classList.add("hidden");
+            document.getElementById("student-portal-footer").classList.add("hidden");
             document.getElementById("student-success-section").classList.remove("hidden");
             document.getElementById("submission-timestamp").textContent = `وقت التسجيل: ${UIManager.formatDate(res.submitted_at)}`;
             UIManager.refreshIcons();
@@ -2655,10 +2707,13 @@
          --------------------------------------------------------- */
       const AppRouter = {
         mode: "student",
+        currentTab: "dashboard",
+        VALID_TABS: ["dashboard", "exams", "create-exam", "students", "results", "settings"],
+
         init() {
           document.getElementById("go-admin-link").addEventListener("click", (e) => {
             e.preventDefault();
-            if (AuthManager.getToken()) this.showAdminApp();
+            if (AuthManager.getToken()) this.showAdminApp(this.currentTab);
             else this.showAdminLogin();
           });
 
@@ -2666,6 +2721,8 @@
             e.preventDefault();
             this.showStudentPortal();
           });
+
+          window.addEventListener("hashchange", () => this.applyRouteFromHash());
 
           document.getElementById("mobile-nav-btn").addEventListener("click", () => {
             document.getElementById("admin-sidebar").classList.toggle("open");
@@ -2738,14 +2795,57 @@
           ValidationManager.bindDigitsOnly10(document.getElementById("manual-student-nid"));
           this.loadInitialSettings();
 
-          if (location.hash === "#admin") {
-            if (AuthManager.getToken()) this.showAdminApp();
-            else this.showAdminLogin();
-          } else {
-            this.showStudentPortal();
-          }
+          this.applyRouteFromHash();
 
           UIManager.refreshIcons();
+        },
+
+        syncHash() {
+          let targetHash = "#student";
+          if (this.mode === "admin-login") {
+            targetHash = "#admin";
+          } else if (this.mode === "admin") {
+            targetHash = `#admin/${this.currentTab}`;
+            if (this.currentTab === "students" && StudentManager.examId) {
+              targetHash += `/${StudentManager.examId}`;
+            } else if (this.currentTab === "results" && ResultsManager.examId) {
+              targetHash += `/${ResultsManager.examId}`;
+            }
+          } else if (ExamSessionManager.sessionToken) {
+            targetHash = "#exam";
+          }
+          if (location.hash !== targetHash) {
+            history.replaceState(null, "", targetHash);
+          }
+        },
+
+        applyRouteFromHash() {
+          const raw = (location.hash || "").replace(/^#\/?/, "");
+          if (raw.startsWith("admin")) {
+            const parts = raw.split("/");
+            const tab = this.VALID_TABS.includes(parts[1]) ? parts[1] : "dashboard";
+            const subId = parts[2] && ValidationManager.isUuid(parts[2]) ? parts[2] : "";
+
+            if (AuthManager.getToken()) {
+              if (tab === "students" && subId) StudentManager.examId = subId;
+              if (tab === "results" && subId) ResultsManager.examId = subId;
+              this.showAdminApp(tab);
+            } else {
+              this.currentTab = tab;
+              this.showAdminLogin();
+            }
+            return;
+          }
+
+          if (raw === "exam" && ExamSessionManager.restoreActiveSession()) {
+            this.mode = "student";
+            document.getElementById("view-student").classList.remove("hidden");
+            document.getElementById("view-admin-login").classList.add("hidden");
+            document.getElementById("view-admin-app").classList.add("hidden");
+            return;
+          }
+
+          this.showStudentPortal();
         },
 
         async loadInitialSettings() {
@@ -2777,35 +2877,46 @@
           document.getElementById("view-student").classList.remove("hidden");
           document.getElementById("view-admin-login").classList.add("hidden");
           document.getElementById("view-admin-app").classList.add("hidden");
+          if (!ExamSessionManager.sessionToken) {
+            document.getElementById("view-student").classList.remove("exam-active");
+            document.getElementById("student-login-section").classList.remove("hidden");
+            document.getElementById("student-portal-footer").classList.remove("hidden");
+            document.getElementById("student-exam-section").classList.add("hidden");
+            document.getElementById("student-success-section").classList.add("hidden");
+          }
+          this.syncHash();
         },
 
         showAdminLogin() {
-          this.mode = "admin";
+          this.mode = "admin-login";
           document.getElementById("view-student").classList.add("hidden");
           document.getElementById("view-admin-login").classList.remove("hidden");
           document.getElementById("view-admin-app").classList.add("hidden");
+          this.syncHash();
         },
 
-        showAdminApp() {
+        showAdminApp(tab = this.currentTab || "dashboard") {
           this.mode = "admin";
           document.getElementById("view-student").classList.add("hidden");
           document.getElementById("view-admin-login").classList.add("hidden");
           document.getElementById("view-admin-app").classList.remove("hidden");
-          this.switchAdminTab("dashboard");
           ExamManager.loadList();
+          this.switchAdminTab(tab);
         },
 
         switchAdminTab(tabName) {
+          this.currentTab = this.VALID_TABS.includes(tabName) ? tabName : "dashboard";
           document.querySelectorAll(".admin-tab").forEach((el) => el.classList.add("hidden"));
-          document.getElementById(`tab-${tabName}`)?.classList.remove("hidden");
+          document.getElementById(`tab-${this.currentTab}`)?.classList.remove("hidden");
           document.querySelectorAll(".nav-item[data-tab]").forEach((btn) => {
-            btn.classList.toggle("active", btn.getAttribute("data-tab") === tabName);
+            btn.classList.toggle("active", btn.getAttribute("data-tab") === this.currentTab);
           });
 
-          if (tabName === "dashboard") AdminDashboard.load();
-          if (tabName === "exams") ExamManager.loadList();
-          if (tabName === "students") StudentManager.load();
-          if (tabName === "results") ResultsManager.load();
+          this.syncHash();
+          if (this.currentTab === "dashboard") AdminDashboard.load();
+          if (this.currentTab === "exams") ExamManager.loadList();
+          if (this.currentTab === "students") StudentManager.load();
+          if (this.currentTab === "results") ResultsManager.load();
           UIManager.refreshIcons();
         }
       };
