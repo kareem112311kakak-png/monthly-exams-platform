@@ -864,10 +864,6 @@
           <h2 style="margin: 0; font-size: 1.3rem;">إدارة الاختبارات</h2>
           <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
             <input type="search" id="exams-search-input" class="form-input" style="width: 220px; min-height: 38px;" placeholder="بحث باسم الاختبار..." />
-            <label style="display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.88rem; cursor: pointer;">
-              <input type="checkbox" id="show-archived-chk" />
-              <span>عرض المؤرشفة</span>
-            </label>
             <button type="button" id="goto-create-exam-btn" class="btn btn-primary btn-sm">
               <i data-lucide="plus"></i>
               <span>إنشاء اختبار</span>
@@ -1276,8 +1272,7 @@
           const map = {
             draft: ["مسودة", "badge-draft"],
             published: ["مفتوح", "badge-published"],
-            closed: ["مغلق", "badge-closed"],
-            archived: ["مؤرشف", "badge-archived"]
+            closed: ["مغلق", "badge-closed"]
           };
           const [label, cls] = map[status] || [status, "badge-draft"];
           return this.el("span", { className: `badge ${cls}`, text: label });
@@ -1618,18 +1613,12 @@
         page: 1,
         pageSize: 20,
         search: "",
-        includeArchived: false,
         parsedQuestions: null,
         parsedStudents: null,
 
         init() {
           document.getElementById("exams-search-input").addEventListener("input", (e) => {
             this.search = e.target.value.trim();
-            this.page = 1;
-            this.loadList();
-          });
-          document.getElementById("show-archived-chk").addEventListener("change", (e) => {
-            this.includeArchived = e.target.checked;
             this.page = 1;
             this.loadList();
           });
@@ -1765,8 +1754,7 @@
               action: "exams",
               page: this.page,
               page_size: this.pageSize,
-              search: this.search,
-              include_archived: this.includeArchived
+              search: this.search
             }, { authToken: AuthManager.getToken() });
 
             this.renderTable(data.exams || []);
@@ -1868,14 +1856,12 @@
               text: "تعديل الاسم",
               onClick: () => this.renameExam(ex)
             }));
-            if (ex.status !== "archived") {
-              actions.appendChild(UIManager.el("button", {
-                type: "button",
-                className: "btn btn-ghost btn-sm",
-                text: "أرشفة",
-                onClick: () => this.archiveExam(ex)
-              }));
-            }
+            actions.appendChild(UIManager.el("button", {
+              type: "button",
+              className: "btn btn-danger btn-sm",
+              text: "حذف",
+              onClick: () => this.deleteExam(ex)
+            }));
 
             tbody.appendChild(UIManager.el("tr", {}, [
               UIManager.el("td", { "data-label": "اسم الاختبار", text: ex.title }),
@@ -1939,13 +1925,19 @@
           }
         },
 
-        async archiveExam(ex) {
-          const ok = await UIManager.confirm("أرشفة الاختبار", `سيتم أرشفة "${ex.title}" مع الاحتفاظ بكافة سجلات النتائج. هل تريد المتابعة؟`, "أرشفة", true);
+        async deleteExam(ex) {
+          const ok = await UIManager.confirm(
+            "حذف الاختبار نهائيًا",
+            `تحذير: سيتم حذف اختبار "${ex.title}" وجميع أسئلته ونتائج الطلاب المرتبطة به نهائيًا ولا يمكن التراجع. هل تريد المتابعة؟`,
+            "نعم، حذف نهائي",
+            true
+          );
           if (!ok) return;
           try {
-            await SupabaseClient.callFunction("update-exam", { action: "archive", exam_id: ex.id }, { authToken: AuthManager.getToken() });
-            UIManager.toast("تم أرشفة الاختبار مع حفظ النتائج", "success");
+            await SupabaseClient.callFunction("update-exam", { action: "delete", exam_id: ex.id }, { authToken: AuthManager.getToken() });
+            UIManager.toast("تم حذف الاختبار بنجاح", "success");
             this.loadList();
+            AdminDashboard.load();
           } catch (err) {
             UIManager.toast(err.message, "error");
           }

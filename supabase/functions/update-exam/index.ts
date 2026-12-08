@@ -4,7 +4,7 @@ import { handleEdgeError, HttpError, jsonOk, parseJsonBody } from "../_shared/re
 import { requireUuid } from "../_shared/validation.ts";
 
 interface UpdateExamBody {
-  action?: "rename" | "archive" | "update_settings";
+  action?: "rename" | "delete" | "update_settings";
   exam_id?: string;
   title?: string;
   settings?: {
@@ -62,21 +62,16 @@ Deno.serve(async (req: Request) => {
 
     const examId = requireUuid(body.exam_id, "الاختبار");
 
-    if (body.action === "archive") {
-      const { data: archived, error: archErr } = await admin.supabase
+    if (body.action === "delete") {
+      const { error: delErr } = await admin.supabase
         .from("exams")
-        .update({
-          status: "archived",
-          archived_at: new Date().toISOString(),
-        })
-        .eq("id", examId)
-        .select("*")
-        .single();
+        .delete()
+        .eq("id", examId);
 
-      if (archErr || !archived) {
-        throw new HttpError("ARCHIVE_FAILED", "تعذر أرشفة الاختبار", 400, archErr?.message);
+      if (delErr) {
+        throw new HttpError("DELETE_FAILED", "تعذر حذف الاختبار", 400, delErr.message);
       }
-      return jsonOk({ exam: archived });
+      return jsonOk({ deleted: true, exam_id: examId });
     }
 
     // Default: rename exam

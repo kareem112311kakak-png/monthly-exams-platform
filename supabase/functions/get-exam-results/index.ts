@@ -47,13 +47,10 @@ Deno.serve(async (req: Request) => {
     if (action === "exams") {
       let query = admin.supabase
         .from("exams")
-        .select("id, title, status, created_at, published_at, closed_at, archived_at", { count: "exact" })
+        .select("id, title, status, created_at, published_at, closed_at", { count: "exact" })
         .order("created_at", { ascending: false })
         .range(offset, offset + pageSize - 1);
 
-      if (!body.include_archived) {
-        query = query.neq("status", "archived");
-      }
       if (search) {
         query = query.ilike("title", `%${search}%`);
       }
