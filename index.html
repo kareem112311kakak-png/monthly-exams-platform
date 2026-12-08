@@ -996,10 +996,6 @@
         <i data-lucide="bar-chart-3"></i>
         <span>النتائج والتقارير</span>
       </button>
-      <button type="button" class="nav-item" data-tab="settings">
-        <i data-lucide="settings"></i>
-        <span>إعدادات المنصة</span>
-      </button>
       <div class="nav-divider"></div>
       <button type="button" class="nav-item" id="admin-logout-btn" style="color: var(--danger);">
         <i data-lucide="log-out"></i>
@@ -1189,44 +1185,6 @@
           </table>
         </div>
         <div class="pagination" id="results-pagination"></div>
-      </section>
-
-      <!-- TAB 6: Platform Settings -->
-      <section id="tab-settings" class="admin-tab hidden">
-        <div class="toolbar">
-          <h2 style="margin: 0; font-size: 1.3rem;">إعدادات المنصة</h2>
-        </div>
-
-        <form id="settings-form" class="card" style="max-width: 640px;">
-          <div class="form-group">
-            <label class="form-label" for="set-platform-title">عنوان المنصة</label>
-            <input type="text" id="set-platform-title" class="form-input" required />
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="set-institute-name">اسم المؤسسة التعليمية</label>
-            <input type="text" id="set-institute-name" class="form-input" required />
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="set-nid-length">عدد خانات رقم الهوية</label>
-            <input type="number" id="set-nid-length" class="form-input" min="5" max="20" required />
-          </div>
-          <div class="form-group">
-            <label style="display: inline-flex; align-items: center; gap: 0.5rem; cursor: pointer;">
-              <input type="checkbox" id="set-nid-digits" />
-              <span>السماح بالأرقام فقط في رقم الهوية</span>
-            </label>
-          </div>
-          <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 1rem 0;" />
-          <div class="form-group">
-            <label class="form-label" for="set-supabase-url">رابط مشروع Supabase (للتوصيل المحلي/الإنتاجي)</label>
-            <input type="url" id="set-supabase-url" class="form-input" dir="ltr" />
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="set-supabase-anon">مفتاح Supabase Anon Key (العام فقط)</label>
-            <input type="text" id="set-supabase-anon" class="form-input" dir="ltr" />
-          </div>
-          <button type="submit" class="btn btn-primary">حفظ الإعدادات</button>
-        </form>
       </section>
     </main>
   </div>
@@ -2773,7 +2731,7 @@
       const AppRouter = {
         mode: "student",
         currentTab: "exams",
-        VALID_TABS: ["exams", "create-exam", "students", "results", "settings"],
+        VALID_TABS: ["exams", "create-exam", "students", "results"],
 
         init() {
           document.getElementById("go-admin-link").addEventListener("click", (e) => {
@@ -2823,31 +2781,6 @@
 
           document.getElementById("close-generic-dialog-btn").addEventListener("click", () => document.getElementById("generic-dialog").close());
           document.getElementById("ok-generic-dialog-btn").addEventListener("click", () => document.getElementById("generic-dialog").close());
-
-          document.getElementById("settings-form").addEventListener("submit", async (e) => {
-            e.preventDefault();
-            const url = document.getElementById("set-supabase-url").value.trim();
-            const anon = document.getElementById("set-supabase-anon").value.trim();
-            if (url) localStorage.setItem("platform_supabase_url", url);
-            if (anon) localStorage.setItem("platform_supabase_anon_key", anon);
-            window.__PLATFORM_CONFIG__ = { SUPABASE_URL: url, SUPABASE_ANON_KEY: anon };
-
-            try {
-              const res = await SupabaseClient.callFunction("update-exam", {
-                action: "update_settings",
-                settings: {
-                  platform_title: document.getElementById("set-platform-title").value.trim(),
-                  institute_name: document.getElementById("set-institute-name").value.trim(),
-                  national_id_length: Number(document.getElementById("set-nid-length").value),
-                  national_id_digits_only: document.getElementById("set-nid-digits").checked
-                }
-              }, { authToken: AuthManager.getToken() });
-              this.applySettings(res.settings);
-              UIManager.toast("تم حفظ الإعدادات بنجاح", "success");
-            } catch (err) {
-              UIManager.toast(err.message, "error");
-            }
-          });
 
           ExamManager.init();
           StudentManager.init();
@@ -2927,12 +2860,6 @@
           if (s.institute_name) {
             document.getElementById("st-institute-name").textContent = s.institute_name;
           }
-          document.getElementById("set-platform-title").value = s.platform_title || "منصة الاختبارات الشهرية";
-          document.getElementById("set-institute-name").value = s.institute_name || "المعهد السعودي المتخصص العالي للتدريب";
-          document.getElementById("set-nid-length").value = ValidationManager.settings.national_id_length;
-          document.getElementById("set-nid-digits").checked = ValidationManager.settings.national_id_digits_only;
-          document.getElementById("set-supabase-url").value = window.__PLATFORM_CONFIG__.SUPABASE_URL || "";
-          document.getElementById("set-supabase-anon").value = window.__PLATFORM_CONFIG__.SUPABASE_ANON_KEY || "";
         },
 
         showStudentPortal() {
