@@ -53,6 +53,12 @@
 
     *, *::before, *::after {
       box-sizing: border-box;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    *::-webkit-scrollbar {
+      display: none;
     }
 
     html {
@@ -1193,7 +1199,7 @@
        NATIVE DIALOGS (Per Modern Web Guidance)
        ========================================================= -->
   <!-- Confirm Dialog -->
-  <dialog id="confirm-dialog" aria-labelledby="confirm-dialog-title">
+  <dialog id="confirm-dialog" closedby="any" aria-labelledby="confirm-dialog-title">
     <div class="dialog-header">
       <h1 class="dialog-title" id="confirm-dialog-title">تأكيد العملية</h1>
     </div>
@@ -1207,7 +1213,7 @@
   </dialog>
 
   <!-- Add Student Modal -->
-  <dialog id="add-student-dialog" aria-labelledby="add-student-title">
+  <dialog id="add-student-dialog" closedby="any" aria-labelledby="add-student-title">
     <div class="dialog-header">
       <h1 class="dialog-title" id="add-student-title">إضافة طالب للاختبار</h1>
       <button type="button" class="btn btn-ghost btn-sm" id="close-add-student-btn" aria-label="إغلاق">✕</button>
@@ -1242,7 +1248,7 @@
   </dialog>
 
   <!-- Import Students Modal -->
-  <dialog id="import-students-dialog" aria-labelledby="import-students-title">
+  <dialog id="import-students-dialog" closedby="any" aria-labelledby="import-students-title">
     <div class="dialog-header">
       <h1 class="dialog-title" id="import-students-title">استيراد طلاب من ملف Excel</h1>
       <button type="button" class="btn btn-ghost btn-sm" id="close-import-students-btn" aria-label="إغلاق">✕</button>
@@ -1263,7 +1269,7 @@
   </dialog>
 
   <!-- Preview Questions / Rename Exam Modal -->
-  <dialog id="generic-dialog" aria-labelledby="generic-dialog-title">
+  <dialog id="generic-dialog" closedby="any" aria-labelledby="generic-dialog-title">
     <div class="dialog-header">
       <h1 class="dialog-title" id="generic-dialog-title">تفاصيل</h1>
       <button type="button" class="btn btn-ghost btn-sm" id="close-generic-dialog-btn" aria-label="إغلاق">✕</button>
@@ -2781,6 +2787,18 @@
 
           document.getElementById("close-generic-dialog-btn").addEventListener("click", () => document.getElementById("generic-dialog").close());
           document.getElementById("ok-generic-dialog-btn").addEventListener("click", () => document.getElementById("generic-dialog").close());
+
+          if (!("closedBy" in HTMLDialogElement.prototype)) {
+            const outside = (e, dialog) => {
+              const r = dialog.getBoundingClientRect();
+              return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+            };
+            for (const dialog of document.querySelectorAll('dialog[closedby="any"]')) {
+              let pressedOutside = false;
+              dialog.addEventListener("pointerdown", (e) => { pressedOutside = outside(e, dialog); });
+              dialog.addEventListener("pointerup", (e) => { if (pressedOutside && outside(e, dialog)) dialog.close(); });
+            }
+          }
 
           ExamManager.init();
           StudentManager.init();
