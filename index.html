@@ -1,0 +1,2673 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="منصة الاختبارات الشهرية عن بُعد - المعهد السعودي المتخصص العالي للتدريب" />
+  <title>منصة الاختبارات الشهرية | المعهد السعودي المتخصص العالي للتدريب</title>
+
+  <!-- Fonts: IBM Plex Sans Arabic -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- CDN Dependencies: SheetJS, Lucide Icons, Supabase JS -->
+  <script defer src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script defer src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
+
+  <style>
+    :root {
+      --bg-page: #f4f6f9;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f8fafc;
+      --bg-hover: #f1f5f9;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --border-color: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --primary: #0f766e;
+      --primary-hover: #0d9488;
+      --primary-soft: #ccfbf1;
+      --primary-text: #115e59;
+      --navy: #1e293b;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --danger-border: #fecaca;
+      --success: #16a34a;
+      --success-soft: #f0fdf4;
+      --success-border: #bbf7d0;
+      --warning: #d97706;
+      --warning-soft: #fffbeb;
+      --warning-border: #fde68a;
+      --info: #0284c7;
+      --info-soft: #f0f9ff;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06);
+      --transition: 180ms ease;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-size: 16px;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: "IBM Plex Sans Arabic", system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      line-height: 1.6;
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.625rem 1.125rem;
+      font-family: inherit;
+      font-size: 0.925rem;
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background-color var(--transition), border-color var(--transition), color var(--transition), opacity var(--transition);
+      text-decoration: none;
+      white-space: nowrap;
+      min-height: 42px;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: #ffffff;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background-color: var(--bg-hover);
+    }
+
+    .btn-danger {
+      background-color: var(--danger);
+      color: #ffffff;
+    }
+    .btn-danger:hover:not(:disabled) {
+      filter: brightness(0.92);
+    }
+
+    .btn-ghost {
+      background-color: transparent;
+      color: var(--text-secondary);
+    }
+    .btn-ghost:hover:not(:disabled) {
+      background-color: var(--bg-hover);
+      color: var(--text-primary);
+    }
+
+    .btn-sm {
+      padding: 0.375rem 0.75rem;
+      font-size: 0.825rem;
+      min-height: 34px;
+    }
+
+    /* Cards & Surfaces */
+    .card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      padding: 1.25rem;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 1rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    /* Form Controls */
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      margin-bottom: 1rem;
+    }
+
+    .form-label {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .form-input, .form-select {
+      width: 100%;
+      padding: 0.65rem 0.875rem;
+      font-family: inherit;
+      font-size: 0.95rem;
+      color: var(--text-primary);
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      min-height: 44px;
+      transition: border-color var(--transition), box-shadow var(--transition);
+    }
+
+    .form-input:focus, .form-select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+
+    /* Alerts & Badges */
+    .alert {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+      padding: 0.875rem 1rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      font-size: 0.925rem;
+      margin-bottom: 1rem;
+    }
+
+    .alert-danger {
+      background-color: var(--danger-soft);
+      border-color: var(--danger-border);
+      color: var(--danger);
+    }
+
+    .alert-success {
+      background-color: var(--success-soft);
+      border-color: var(--success-border);
+      color: var(--success);
+    }
+
+    .alert-warning {
+      background-color: var(--warning-soft);
+      border-color: var(--warning-border);
+      color: var(--warning);
+    }
+
+    .alert-info {
+      background-color: var(--info-soft);
+      border-color: var(--border-color);
+      color: var(--info);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.2rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .badge-draft { background: var(--bg-hover); color: var(--text-secondary); }
+    .badge-published { background: var(--success-soft); color: var(--success); }
+    .badge-closed { background: var(--danger-soft); color: var(--danger); }
+    .badge-archived { background: var(--warning-soft); color: var(--warning); }
+
+    /* Admin Layout */
+    .admin-shell {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      min-height: 100dvh;
+    }
+
+    .sidebar {
+      background-color: var(--bg-surface);
+      border-inline-end: 1px solid var(--border-color);
+      padding: 1rem 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      width: 100%;
+      padding: 0.7rem 0.9rem;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: start;
+      transition: background-color var(--transition), color var(--transition);
+    }
+
+    .nav-item:hover {
+      background-color: var(--bg-hover);
+      color: var(--text-primary);
+    }
+
+    .nav-item.active {
+      background-color: var(--primary-soft);
+      color: var(--primary-text);
+    }
+
+    .nav-divider {
+      height: 1px;
+      background: var(--border-color);
+      margin: 0.5rem 0;
+    }
+
+    .main-content {
+      padding: 1.5rem;
+      max-width: 1280px;
+      width: 100%;
+      margin-inline: auto;
+      min-width: 0;
+    }
+
+    .mobile-nav-toggle {
+      display: none;
+    }
+
+    @media (max-width: 900px) {
+      .admin-shell {
+        grid-template-columns: 1fr;
+      }
+      .mobile-nav-toggle {
+        display: inline-flex;
+      }
+      .sidebar {
+        display: none;
+        border-inline-end: none;
+        border-bottom: 1px solid var(--border-color);
+      }
+      .sidebar.open {
+        display: flex;
+      }
+      .main-content {
+        padding: 1rem;
+      }
+    }
+
+    /* Stats Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .stat-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 1.1rem;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .stat-label {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .stat-value {
+      font-size: 1.65rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    /* Responsive Tables (per Modern Web Guidance) */
+    .table-wrapper {
+      overflow: auto;
+      max-inline-size: 100%;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      container-type: inline-size;
+    }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.9rem;
+    }
+
+    .data-table thead {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 1;
+      background-color: var(--bg-subtle);
+    }
+
+    .data-table th, .data-table td {
+      padding: 0.75rem 0.9rem;
+      text-align: start;
+      border-bottom: 1px solid var(--border-color);
+      vertical-align: middle;
+    }
+
+    .data-table th {
+      font-weight: 700;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .data-table tbody tr:hover {
+      background-color: var(--bg-hover);
+    }
+
+    @container (width < 640px) {
+      .data-table, .data-table thead, .data-table tbody, .data-table tr, .data-table th, .data-table td {
+        display: block;
+      }
+      .data-table thead {
+        display: none;
+      }
+      .data-table tbody tr {
+        margin-block-end: 0.75rem;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-sm);
+        padding: 0.5rem;
+        background: var(--bg-surface);
+      }
+      .data-table td {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.75rem;
+        border-bottom: 1px dashed var(--border-color);
+        padding: 0.5rem 0.4rem;
+      }
+      .data-table td:last-child {
+        border-bottom: none;
+      }
+      .data-table td::before {
+        content: attr(data-label);
+        font-weight: 700;
+        color: var(--text-muted);
+        font-size: 0.82rem;
+        flex-shrink: 0;
+      }
+    }
+
+    /* Student Portal */
+    .student-container {
+      max-width: 760px;
+      margin: 1.5rem auto;
+      padding: 0 1rem 3rem;
+    }
+
+    .student-login-card {
+      max-width: 460px;
+      margin: 2.5rem auto;
+      padding: 2rem 1.5rem;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-sm);
+      background: var(--primary);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .exam-progress-bar {
+      position: sticky;
+      top: 12px;
+      z-index: 20;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 0.85rem 1.1rem;
+      margin-bottom: 1.25rem;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .question-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 1.25rem;
+      margin-bottom: 1rem;
+      box-shadow: var(--shadow-sm);
+      transition: border-color var(--transition);
+    }
+
+    .question-card.answered {
+      border-color: var(--primary);
+    }
+
+    .question-num {
+      display: inline-block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--primary-text);
+      background: var(--primary-soft);
+      padding: 0.2rem 0.65rem;
+      border-radius: 999px;
+      margin-bottom: 0.65rem;
+    }
+
+    .question-text {
+      margin: 0 0 1rem;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .option-label {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.75rem 0.9rem;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: background-color var(--transition), border-color var(--transition);
+      min-height: 48px;
+    }
+
+    .option-label:hover {
+      background-color: var(--bg-hover);
+    }
+
+    .option-label.selected {
+      background-color: var(--primary-soft);
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+
+    .option-label input[type="radio"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+      flex-shrink: 0;
+    }
+
+    /* Native Dialog (per Modern Web Guidance) */
+    dialog {
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      padding: 0;
+      max-width: min(640px, calc(100vw - 2rem));
+      width: 100%;
+      box-shadow: var(--shadow-md);
+    }
+
+    dialog:modal {
+      overscroll-behavior: contain;
+    }
+
+    dialog::backdrop {
+      background: rgba(15, 23, 42, 0.55);
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+
+    .dialog-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .dialog-title {
+      margin: 0;
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .dialog-body {
+      padding: 1.25rem;
+      max-height: 70dvh;
+      overflow-y: auto;
+    }
+
+    .dialog-footer {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 0.65rem;
+      padding: 0.9rem 1.25rem;
+      border-top: 1px solid var(--border-color);
+      background: var(--bg-subtle);
+    }
+
+    /* Toast */
+    .toast-region {
+      position: fixed;
+      bottom: 1.25rem;
+      inset-inline-start: 1.25rem;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      max-width: min(380px, calc(100vw - 2.5rem));
+    }
+
+    .toast {
+      background: var(--navy);
+      color: #fff;
+      padding: 0.75rem 1rem;
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-md);
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+
+    .toast.success { background: var(--success); }
+    .toast.error { background: var(--danger); }
+
+    /* Toolbar & Pagination */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 1rem;
+    }
+
+    .pagination {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-top: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .spinner {
+      width: 20px;
+      height: 20px;
+      border: 2.5px solid var(--border-strong);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: inline-block;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 2.5rem 1rem;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <!-- Runtime Configuration (Replace SUPABASE_URL & SUPABASE_ANON_KEY on deployment or configure in Platform Settings) -->
+  <script>
+    window.__PLATFORM_CONFIG__ = window.__PLATFORM_CONFIG__ || {
+      SUPABASE_URL: localStorage.getItem("platform_supabase_url") || "",
+      SUPABASE_ANON_KEY: localStorage.getItem("platform_supabase_anon_key") || ""
+    };
+  </script>
+
+  <!-- =========================================================
+       VIEW 1: STUDENT PORTAL
+       ========================================================= -->
+  <main id="view-student" class="student-container">
+    <!-- Step 1: Student Login -->
+    <section id="student-login-section" class="card student-login-card">
+      <div style="text-align: center; margin-bottom: 1.5rem;">
+        <div class="brand-icon" style="margin: 0 auto 0.75rem; width: 52px; height: 52px;">
+          <i data-lucide="file-check-2"></i>
+        </div>
+        <h1 style="margin: 0 0 0.25rem; font-size: 1.35rem;" id="st-platform-title">منصة الاختبارات الشهرية</h1>
+        <p style="margin: 0; color: var(--text-muted); font-size: 0.92rem;" id="st-institute-name">المعهد السعودي المتخصص العالي للتدريب</p>
+      </div>
+
+      <div id="student-login-alert" class="alert alert-danger hidden" role="alert"></div>
+
+      <form id="student-login-form" novalidate>
+        <div class="form-group">
+          <label class="form-label" for="student-national-id">رقم الهوية</label>
+          <input
+            type="text"
+            id="student-national-id"
+            class="form-input"
+            inputmode="numeric"
+            autocomplete="off"
+            placeholder="أدخل رقم الهوية المكون من 10 أرقام"
+            required
+          />
+        </div>
+
+        <button type="submit" id="student-enter-btn" class="btn btn-primary" style="width: 100%;">
+          دخول الاختبار
+        </button>
+      </form>
+
+      <p style="margin: 1rem 0 0; font-size: 0.78rem; color: var(--text-muted); text-align: center;">
+        تنبيه: الدخول برقم الهوية مخصص للتحقق من التسجيل في كشف الاختبار ولا يمثل مصادقة ثنائية.
+      </p>
+    </section>
+
+    <footer style="text-align: center; margin-top: 1.5rem;">
+      <a href="#admin" id="go-admin-link" style="font-size: 0.85rem; color: var(--text-muted); text-decoration: none;">
+        دخول بوابة الإدارة
+      </a>
+    </footer>
+
+    <!-- Step 2: Active Exam (All 10 Questions) -->
+    <section id="student-exam-section" class="hidden">
+      <div class="exam-progress-bar">
+        <div>
+          <strong id="active-exam-title" style="display: block; font-size: 1rem;"></strong>
+          <span id="active-student-name" style="font-size: 0.85rem; color: var(--text-muted);"></span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 0.5rem;">
+          <span id="network-badge" class="badge badge-closed hidden">غير متصل بالإنترنت</span>
+          <span class="badge badge-published" id="answered-counter">تمت الإجابة: 0 / 10</span>
+        </div>
+      </div>
+
+      <div id="student-exam-alert" class="alert alert-warning hidden" role="alert"></div>
+
+      <form id="student-exam-form">
+        <div id="questions-container"></div>
+
+        <div class="card" style="margin-top: 1.5rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;">
+          <span style="font-size: 0.9rem; color: var(--text-secondary);">
+            تأكد من الإجابة عن جميع الأسئلة العشرة قبل الإرسال. لا يمكن التعديل بعد الإرسال.
+          </span>
+          <button type="submit" id="submit-exam-btn" class="btn btn-primary" style="min-width: 180px;">
+            إرسال الاختبار
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Step 3: Submission Success (NO score, NO answers) -->
+    <section id="student-success-section" class="card student-login-card hidden" style="text-align: center;">
+      <div style="width: 64px; height: 64px; border-radius: 50%; background: var(--success-soft); color: var(--success); display: grid; place-items: center; margin: 0 auto 1rem;">
+        <i data-lucide="check-circle-2" style="width: 36px; height: 36px;"></i>
+      </div>
+      <h2 style="margin: 0 0 0.5rem; color: var(--success);">تم إرسال إجاباتك بنجاح</h2>
+      <p style="margin: 0 0 1.25rem; color: var(--text-secondary);">شكرًا لك، تم تسجيل إجاباتك.</p>
+      <p style="margin: 0; font-size: 0.85rem; color: var(--text-muted);" id="submission-timestamp"></p>
+    </section>
+  </main>
+
+  <!-- =========================================================
+       VIEW 2: ADMIN LOGIN
+       ========================================================= -->
+  <main id="view-admin-login" class="student-container hidden">
+    <section class="card student-login-card">
+      <div style="text-align: center; margin-bottom: 1.5rem;">
+        <div class="brand-icon" style="margin: 0 auto 0.75rem; width: 48px; height: 48px;">
+          <i data-lucide="shield-check"></i>
+        </div>
+        <h2 style="margin: 0 0 0.25rem; font-size: 1.25rem;">تسجيل دخول المدير</h2>
+        <p style="margin: 0; color: var(--text-muted); font-size: 0.88rem;">لوحة إدارة الاختبارات الشهرية</p>
+      </div>
+
+      <div id="admin-login-alert" class="alert alert-danger hidden" role="alert"></div>
+
+      <form id="admin-login-form">
+        <div class="form-group">
+          <label class="form-label" for="admin-username">اسم المستخدم</label>
+          <input type="text" id="admin-username" class="form-input" autocomplete="username" placeholder="admin" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="admin-password">كلمة المرور</label>
+          <input type="password" id="admin-password" class="form-input" autocomplete="current-password" required />
+        </div>
+        <button type="submit" id="admin-login-btn" class="btn btn-primary" style="width: 100%;">
+          تسجيل الدخول
+        </button>
+      </form>
+    </section>
+    <div style="text-align: center; margin-top: 1rem;">
+      <a href="#" id="back-to-student-link" style="font-size: 0.85rem; color: var(--text-muted); text-decoration: none;">
+        العودة إلى واجهة الطالب
+      </a>
+    </div>
+  </main>
+
+  <!-- =========================================================
+       VIEW 3: ADMIN DASHBOARD SHELL
+       ========================================================= -->
+  <div id="view-admin-app" class="admin-shell hidden">
+    <aside id="admin-sidebar" class="sidebar" aria-label="القائمة الرئيسية">
+      <button type="button" class="nav-item active" data-tab="dashboard">
+        <i data-lucide="layout-dashboard"></i>
+        <span>الرئيسية</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="exams">
+        <i data-lucide="clipboard-list"></i>
+        <span>إدارة الاختبارات</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="create-exam">
+        <i data-lucide="file-plus-2"></i>
+        <span>إنشاء اختبار جديد</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="students">
+        <i data-lucide="users"></i>
+        <span>إدارة الطلاب</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="results">
+        <i data-lucide="bar-chart-3"></i>
+        <span>النتائج والتقارير</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="settings">
+        <i data-lucide="settings"></i>
+        <span>إعدادات المنصة</span>
+      </button>
+      <div class="nav-divider"></div>
+      <button type="button" class="nav-item" id="admin-logout-btn" style="color: var(--danger);">
+        <i data-lucide="log-out"></i>
+        <span>تسجيل الخروج</span>
+      </button>
+    </aside>
+
+    <main class="main-content">
+      <div style="margin-bottom: 0.75rem;" class="mobile-nav-toggle">
+        <button type="button" id="mobile-nav-btn" class="btn btn-secondary btn-sm" aria-label="القائمة">
+          <i data-lucide="menu"></i>
+          <span>القائمة</span>
+        </button>
+      </div>
+      <!-- TAB 1: Dashboard -->
+      <section id="tab-dashboard" class="admin-tab">
+        <div class="toolbar">
+          <h2 style="margin: 0; font-size: 1.3rem;">لوحة المعلومات الرئيسية</h2>
+          <button type="button" id="refresh-dashboard-btn" class="btn btn-secondary btn-sm">
+            <i data-lucide="refresh-cw"></i>
+            <span>تحديث الإحصائيات</span>
+          </button>
+        </div>
+
+        <div class="stats-grid" id="dashboard-stats-grid">
+          <div class="stat-card"><span class="stat-label">إجمالي الاختبارات</span><strong class="stat-value" id="stat-total-exams">-</strong></div>
+          <div class="stat-card"><span class="stat-label">الاختبارات المفتوحة</span><strong class="stat-value" id="stat-open-exams" style="color: var(--success);">-</strong></div>
+          <div class="stat-card"><span class="stat-label">الاختبارات المغلقة</span><strong class="stat-value" id="stat-closed-exams" style="color: var(--danger);">-</strong></div>
+          <div class="stat-card"><span class="stat-label">إجمالي الطلاب</span><strong class="stat-value" id="stat-total-students">-</strong></div>
+          <div class="stat-card"><span class="stat-label">إجمالي المصرح لهم</span><strong class="stat-value" id="stat-total-authorized">-</strong></div>
+          <div class="stat-card"><span class="stat-label">الاختبارات المكتملة</span><strong class="stat-value" id="stat-completed-attempts" style="color: var(--primary);">-</strong></div>
+          <div class="stat-card"><span class="stat-label">لم يؤدوا الاختبارات</span><strong class="stat-value" id="stat-pending-attempts" style="color: var(--warning);">-</strong></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: Manage Exams -->
+      <section id="tab-exams" class="admin-tab hidden">
+        <div class="toolbar">
+          <h2 style="margin: 0; font-size: 1.3rem;">إدارة الاختبارات</h2>
+          <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <input type="search" id="exams-search-input" class="form-input" style="width: 220px; min-height: 38px;" placeholder="بحث باسم الاختبار..." />
+            <label style="display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.88rem; cursor: pointer;">
+              <input type="checkbox" id="show-archived-chk" />
+              <span>عرض المؤرشفة</span>
+            </label>
+            <button type="button" id="goto-create-exam-btn" class="btn btn-primary btn-sm">
+              <i data-lucide="plus"></i>
+              <span>إنشاء اختبار</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="جدول الاختبارات">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>اسم الاختبار</th>
+                <th>تاريخ الإنشاء</th>
+                <th>الأسئلة</th>
+                <th>المصرح لهم</th>
+                <th>أرسلوا الإجابات</th>
+                <th>لم يؤدوا</th>
+                <th>الحالة</th>
+                <th>الإجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="exams-table-body"></tbody>
+          </table>
+        </div>
+        <div class="pagination" id="exams-pagination"></div>
+      </section>
+
+      <!-- TAB 3: Create Exam -->
+      <section id="tab-create-exam" class="admin-tab hidden">
+        <div class="toolbar">
+          <h2 style="margin: 0; font-size: 1.3rem;">إنشاء اختبار جديد</h2>
+        </div>
+
+        <div id="create-exam-alert" class="alert hidden" role="alert"></div>
+
+        <form id="create-exam-form" class="card">
+          <div class="form-group">
+            <label class="form-label" for="new-exam-title">اسم الاختبار *</label>
+            <input type="text" id="new-exam-title" class="form-input" placeholder="مثال: الاختبار الشهري الأول - إدارة الأعمال" required />
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem;">
+            <div class="form-group">
+              <label class="form-label" for="questions-excel-input">ملف Excel للأسئلة (10 أسئلة بالضبط) *</label>
+              <input type="file" id="questions-excel-input" class="form-input" accept=".xlsx,.xls" required />
+              <small style="color: var(--text-muted);">الأعمدة: question, option_a, option_b, option_c, option_d, correct_answer</small>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="students-excel-input">ملف Excel للطلاب (اختياري الآن)</label>
+              <input type="file" id="students-excel-input" class="form-input" accept=".xlsx,.xls" />
+              <small style="color: var(--text-muted);">الأعمدة: national_id, student_name</small>
+            </div>
+          </div>
+
+          <div id="questions-preview-box" class="hidden" style="margin-top: 1rem;">
+            <h3 style="font-size: 1rem; margin: 0 0 0.5rem;">معاينة الأسئلة (10 أسئلة)</h3>
+            <div class="table-wrapper" tabindex="0" role="region" aria-label="معاينة الأسئلة">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>السؤال</th>
+                    <th>النوع</th>
+                    <th>الاختيارات</th>
+                    <th>الإجابة الصحيحة</th>
+                  </tr>
+                </thead>
+                <tbody id="questions-preview-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="students-preview-box" class="hidden" style="margin-top: 1rem;">
+            <h3 style="font-size: 1rem; margin: 0 0 0.5rem;">معاينة الطلاب</h3>
+            <div id="students-import-summary" class="alert alert-info"></div>
+          </div>
+
+          <div style="margin-top: 1.25rem; display: flex; gap: 0.75rem; justify-content: flex-end;">
+            <button type="submit" id="save-new-exam-btn" class="btn btn-primary" disabled>
+              <i data-lucide="save"></i>
+              <span>إنشاء الاختبار</span>
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- TAB 4: Students Directory & Exam Roster -->
+      <section id="tab-students" class="admin-tab hidden">
+        <div class="toolbar">
+          <h2 style="margin: 0; font-size: 1.3rem;">إدارة الطلاب</h2>
+          <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <select id="students-exam-filter" class="form-select" style="width: 240px; min-height: 38px;">
+              <option value="">السجل العام للطلاب (الكل)</option>
+            </select>
+            <input type="search" id="students-search-input" class="form-input" style="width: 210px; min-height: 38px;" placeholder="بحث بالاسم أو الهوية..." />
+            <button type="button" id="open-add-student-modal-btn" class="btn btn-primary btn-sm hidden">
+              <i data-lucide="user-plus"></i>
+              <span>إضافة طالب يدويًا</span>
+            </button>
+            <button type="button" id="open-import-students-modal-btn" class="btn btn-secondary btn-sm">
+              <i data-lucide="file-spreadsheet"></i>
+              <span>استيراد Excel</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="جدول الطلاب">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>رقم الهوية</th>
+                <th>اسم الطالب</th>
+                <th>الحالة</th>
+                <th>تاريخ الإضافة / التسجيل</th>
+                <th>إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="students-table-body"></tbody>
+          </table>
+        </div>
+        <div class="pagination" id="students-pagination"></div>
+      </section>
+
+      <!-- TAB 5: Results & Reports -->
+      <section id="tab-results" class="admin-tab hidden">
+        <div class="toolbar">
+          <h2 style="margin: 0; font-size: 1.3rem;">النتائج والتقارير</h2>
+          <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <select id="results-exam-select" class="form-select" style="width: 260px; min-height: 38px;">
+              <option value="">اختر الاختبار...</option>
+            </select>
+            <input type="search" id="results-search-input" class="form-input" style="width: 200px; min-height: 38px;" placeholder="بحث بالاسم أو الهوية..." />
+            <button type="button" id="export-results-btn" class="btn btn-primary btn-sm" disabled>
+              <i data-lucide="download"></i>
+              <span>تصدير النتائج Excel</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="stats-grid hidden" id="results-stats-grid">
+          <div class="stat-card"><span class="stat-label">المصرح لهم</span><strong class="stat-value" id="res-authorized">-</strong></div>
+          <div class="stat-card"><span class="stat-label">المكتملون</span><strong class="stat-value" id="res-completed" style="color: var(--success);">-</strong></div>
+          <div class="stat-card"><span class="stat-label">لم يؤدوا الاختبار</span><strong class="stat-value" id="res-pending" style="color: var(--warning);">-</strong></div>
+          <div class="stat-card"><span class="stat-label">نسبة المشاركة</span><strong class="stat-value" id="res-rate">-</strong></div>
+          <div class="stat-card"><span class="stat-label">متوسط الدرجات</span><strong class="stat-value" id="res-avg">-</strong></div>
+          <div class="stat-card"><span class="stat-label">أعلى درجة</span><strong class="stat-value" id="res-max">-</strong></div>
+          <div class="stat-card"><span class="stat-label">أقل درجة</span><strong class="stat-value" id="res-min">-</strong></div>
+        </div>
+
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="جدول النتائج">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>رقم الهوية</th>
+                <th>اسم الطالب</th>
+                <th>اسم الاختبار</th>
+                <th>الدرجة من 10</th>
+                <th>حالة الاختبار</th>
+                <th>تاريخ الإرسال</th>
+              </tr>
+            </thead>
+            <tbody id="results-table-body"></tbody>
+          </table>
+        </div>
+        <div class="pagination" id="results-pagination"></div>
+      </section>
+
+      <!-- TAB 6: Platform Settings -->
+      <section id="tab-settings" class="admin-tab hidden">
+        <div class="toolbar">
+          <h2 style="margin: 0; font-size: 1.3rem;">إعدادات المنصة</h2>
+        </div>
+
+        <form id="settings-form" class="card" style="max-width: 640px;">
+          <div class="form-group">
+            <label class="form-label" for="set-platform-title">عنوان المنصة</label>
+            <input type="text" id="set-platform-title" class="form-input" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="set-institute-name">اسم المؤسسة التعليمية</label>
+            <input type="text" id="set-institute-name" class="form-input" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="set-nid-length">عدد خانات رقم الهوية</label>
+            <input type="number" id="set-nid-length" class="form-input" min="5" max="20" required />
+          </div>
+          <div class="form-group">
+            <label style="display: inline-flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+              <input type="checkbox" id="set-nid-digits" />
+              <span>السماح بالأرقام فقط في رقم الهوية</span>
+            </label>
+          </div>
+          <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 1rem 0;" />
+          <div class="form-group">
+            <label class="form-label" for="set-supabase-url">رابط مشروع Supabase (للتوصيل المحلي/الإنتاجي)</label>
+            <input type="url" id="set-supabase-url" class="form-input" dir="ltr" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="set-supabase-anon">مفتاح Supabase Anon Key (العام فقط)</label>
+            <input type="text" id="set-supabase-anon" class="form-input" dir="ltr" />
+          </div>
+          <button type="submit" class="btn btn-primary">حفظ الإعدادات</button>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <!-- =========================================================
+       NATIVE DIALOGS (Per Modern Web Guidance)
+       ========================================================= -->
+  <!-- Confirm Dialog -->
+  <dialog id="confirm-dialog" aria-labelledby="confirm-dialog-title">
+    <div class="dialog-header">
+      <h1 class="dialog-title" id="confirm-dialog-title">تأكيد العملية</h1>
+    </div>
+    <div class="dialog-body">
+      <p id="confirm-dialog-message" style="margin: 0;"></p>
+    </div>
+    <form method="dialog" class="dialog-footer">
+      <button type="submit" value="cancel" class="btn btn-secondary" autofocus>إلغاء</button>
+      <button type="submit" value="confirm" class="btn btn-primary" id="confirm-dialog-ok-btn">تأكيد</button>
+    </form>
+  </dialog>
+
+  <!-- Add Student Modal -->
+  <dialog id="add-student-dialog" aria-labelledby="add-student-title">
+    <div class="dialog-header">
+      <h1 class="dialog-title" id="add-student-title">إضافة طالب للاختبار</h1>
+      <button type="button" class="btn btn-ghost btn-sm" id="close-add-student-btn" aria-label="إغلاق">✕</button>
+    </div>
+    <form id="add-student-form">
+      <div class="dialog-body">
+        <div class="form-group">
+          <label class="form-label" for="manual-student-nid">رقم الهوية</label>
+          <input type="text" id="manual-student-nid" class="form-input" inputmode="numeric" required autofocus />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="manual-student-name">اسم الطالب</label>
+          <input type="text" id="manual-student-name" class="form-input" required />
+        </div>
+      </div>
+      <div class="dialog-footer">
+        <button type="button" class="btn btn-secondary" id="cancel-add-student-btn">إلغاء</button>
+        <button type="submit" class="btn btn-primary">إضافة</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Import Students Modal -->
+  <dialog id="import-students-dialog" aria-labelledby="import-students-title">
+    <div class="dialog-header">
+      <h1 class="dialog-title" id="import-students-title">استيراد طلاب من ملف Excel</h1>
+      <button type="button" class="btn btn-ghost btn-sm" id="close-import-students-btn" aria-label="إغلاق">✕</button>
+    </div>
+    <form id="import-students-form">
+      <div class="dialog-body">
+        <div class="form-group">
+          <label class="form-label" for="modal-students-file">اختر ملف Excel (national_id, student_name)</label>
+          <input type="file" id="modal-students-file" class="form-input" accept=".xlsx,.xls" required />
+        </div>
+        <div id="modal-import-preview" class="alert alert-info hidden"></div>
+      </div>
+      <div class="dialog-footer">
+        <button type="button" class="btn btn-secondary" id="cancel-import-students-btn">إلغاء</button>
+        <button type="submit" id="confirm-import-students-btn" class="btn btn-primary" disabled>تأكيد الاستيراد</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Preview Questions / Rename Exam Modal -->
+  <dialog id="generic-dialog" aria-labelledby="generic-dialog-title">
+    <div class="dialog-header">
+      <h1 class="dialog-title" id="generic-dialog-title">تفاصيل</h1>
+      <button type="button" class="btn btn-ghost btn-sm" id="close-generic-dialog-btn" aria-label="إغلاق">✕</button>
+    </div>
+    <div class="dialog-body" id="generic-dialog-body"></div>
+    <div class="dialog-footer">
+      <button type="button" class="btn btn-secondary" id="ok-generic-dialog-btn">إغلاق</button>
+    </div>
+  </dialog>
+
+  <!-- Toast Container -->
+  <div id="toast-region" class="toast-region" aria-live="polite"></div>
+
+  <!-- =========================================================
+       MODULAR JAVASCRIPT ARCHITECTURE (12 Independent Modules)
+       ========================================================= -->
+  <script>
+    (() => {
+      "use strict";
+
+      /* ---------------------------------------------------------
+         1. ValidationManager
+         --------------------------------------------------------- */
+      const ValidationManager = {
+        settings: {
+          national_id_length: 10,
+          national_id_digits_only: true
+        },
+        normalizeNationalId(val) {
+          return String(val ?? "").trim();
+        },
+        validateNationalId(nid) {
+          const clean = this.normalizeNationalId(nid);
+          if (!clean) return "الرجاء إدخال رقم الهوية.";
+          if (this.settings.national_id_digits_only && !/^\d+$/.test(clean)) {
+            return "رقم الهوية يجب أن يحتوي على أرقام فقط.";
+          }
+          if (clean.length !== Number(this.settings.national_id_length)) {
+            return `رقم الهوية يجب أن يتكون من ${this.settings.national_id_length} خانات.`;
+          }
+          return null;
+        },
+        isUuid(val) {
+          return typeof val === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(val.trim());
+        }
+      };
+
+      /* ---------------------------------------------------------
+         2. UIManager (XSS-safe DOM creation, Modals, Toasts, Theme)
+         --------------------------------------------------------- */
+      const UIManager = {
+        el(tag, attrs = {}, children = []) {
+          const node = document.createElement(tag);
+          for (const [k, v] of Object.entries(attrs)) {
+            if (k === "className") node.className = v;
+            else if (k === "text") node.textContent = v;
+            else if (k.startsWith("on") && typeof v === "function") {
+              node.addEventListener(k.slice(2).toLowerCase(), v);
+            } else if (v !== null && v !== undefined) {
+              node.setAttribute(k, String(v));
+            }
+          }
+          for (const child of Array.isArray(children) ? children : [children]) {
+            if (child !== null && child !== undefined) {
+              node.appendChild(typeof child === "string" ? document.createTextNode(child) : child);
+            }
+          }
+          return node;
+        },
+        clear(container) {
+          while (container.firstChild) container.removeChild(container.firstChild);
+        },
+        toast(message, type = "info") {
+          const region = document.getElementById("toast-region");
+          const item = this.el("div", { className: `toast ${type}`, text: message });
+          region.appendChild(item);
+          setTimeout(() => item.remove(), 4200);
+        },
+        showAlert(el, message, type = "danger") {
+          el.className = `alert alert-${type}`;
+          el.textContent = message;
+          el.classList.remove("hidden");
+        },
+        hideAlert(el) {
+          el.classList.add("hidden");
+          el.textContent = "";
+        },
+        confirm(title, message, okText = "تأكيد", isDanger = false) {
+          return new Promise((resolve) => {
+            const dialog = document.getElementById("confirm-dialog");
+            document.getElementById("confirm-dialog-title").textContent = title;
+            document.getElementById("confirm-dialog-message").textContent = message;
+            const okBtn = document.getElementById("confirm-dialog-ok-btn");
+            okBtn.textContent = okText;
+            okBtn.className = isDanger ? "btn btn-danger" : "btn btn-primary";
+
+            const onClose = () => {
+              const val = dialog.returnValue;
+              dialog.returnValue = "";
+              dialog.removeEventListener("close", onClose);
+              resolve(val === "confirm");
+            };
+            dialog.addEventListener("close", onClose);
+            dialog.showModal();
+          });
+        },
+        formatDate(iso) {
+          if (!iso) return "—";
+          try {
+            return new Intl.DateTimeFormat("ar-SA", {
+              year: "numeric",
+              month: "short",
+              day: "numeric",
+              hour: "2-digit",
+              minute: "2-digit"
+            }).format(new Date(iso));
+          } catch {
+            return iso;
+          }
+        },
+        statusBadge(status) {
+          const map = {
+            draft: ["مسودة", "badge-draft"],
+            published: ["مفتوح", "badge-published"],
+            closed: ["مغلق", "badge-closed"],
+            archived: ["مؤرشف", "badge-archived"]
+          };
+          const [label, cls] = map[status] || [status, "badge-draft"];
+          return this.el("span", { className: `badge ${cls}`, text: label });
+        },
+        refreshIcons() {
+          if (window.lucide && typeof window.lucide.createIcons === "function") {
+            window.lucide.createIcons();
+          }
+        }
+      };
+
+      /* ---------------------------------------------------------
+         3. SupabaseClient (Edge Function Gateway with Timeouts)
+         --------------------------------------------------------- */
+      const SupabaseClient = {
+        getConfig() {
+          return window.__PLATFORM_CONFIG__ || { SUPABASE_URL: "", SUPABASE_ANON_KEY: "" };
+        },
+        async callFunction(name, payload = {}, { authToken = null, timeoutMs = 20000 } = {}) {
+          const cfg = this.getConfig();
+          if (!cfg.SUPABASE_URL) {
+            throw new Error("لم يتم ضبط رابط Supabase في الإعدادات.");
+          }
+          const url = `${cfg.SUPABASE_URL.replace(/\/+$/, "")}/functions/v1/${name}`;
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+          const headers = {
+            "Content-Type": "application/json"
+          };
+          if (cfg.SUPABASE_ANON_KEY) {
+            headers["apikey"] = cfg.SUPABASE_ANON_KEY;
+          }
+          if (authToken) {
+            headers["Authorization"] = `Bearer ${authToken}`;
+          } else if (cfg.SUPABASE_ANON_KEY) {
+            headers["Authorization"] = `Bearer ${cfg.SUPABASE_ANON_KEY}`;
+          }
+
+          try {
+            const res = await fetch(url, {
+              method: "POST",
+              headers,
+              body: JSON.stringify(payload),
+              signal: controller.signal
+            });
+            const json = await res.json().catch(() => null);
+            if (!res.ok || !json?.ok) {
+              const errMsg = json?.error?.message || `فشل الطلب (${res.status})`;
+              const err = new Error(errMsg);
+              err.code = json?.error?.code || "HTTP_ERROR";
+              err.status = res.status;
+              throw err;
+            }
+            return json.data;
+          } catch (err) {
+            if (err.name === "AbortError") {
+              const timeoutErr = new Error("انتهت مهلة الاتصال بالخادم، يرجى المحاولة مرة أخرى.");
+              timeoutErr.code = "TIMEOUT";
+              throw timeoutErr;
+            }
+            if (err instanceof TypeError) {
+              const netErr = new Error("تعذر الاتصال بالخادم. تحقق من اتصال الإنترنت.");
+              netErr.code = "NETWORK_ERROR";
+              throw netErr;
+            }
+            throw err;
+          } finally {
+            clearTimeout(timer);
+          }
+        },
+        async fetchPublicPublishedExams() {
+          const cfg = this.getConfig();
+          if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) return [];
+          const url = `${cfg.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/exams?select=id,title,status&status=eq.published&order=created_at.desc`;
+          const res = await fetch(url, {
+            headers: {
+              apikey: cfg.SUPABASE_ANON_KEY,
+              Authorization: `Bearer ${cfg.SUPABASE_ANON_KEY}`
+            }
+          });
+          if (!res.ok) return [];
+          return res.json();
+        },
+        async fetchPublicSettings() {
+          const cfg = this.getConfig();
+          if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) return null;
+          const url = `${cfg.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/platform_settings?select=*&id=eq.1`;
+          const res = await fetch(url, {
+            headers: {
+              apikey: cfg.SUPABASE_ANON_KEY,
+              Authorization: `Bearer ${cfg.SUPABASE_ANON_KEY}`
+            }
+          });
+          if (!res.ok) return null;
+          const rows = await res.json();
+          return rows[0] || null;
+        }
+      };
+
+      /* ---------------------------------------------------------
+         4. AuthManager
+         --------------------------------------------------------- */
+      const AuthManager = {
+        STORAGE_KEY: "si_admin_session",
+        getSession() {
+          try {
+            const raw = sessionStorage.getItem(this.STORAGE_KEY);
+            return raw ? JSON.parse(raw) : null;
+          } catch {
+            return null;
+          }
+        },
+        getToken() {
+          return this.getSession()?.access_token || null;
+        },
+        setSession(session) {
+          sessionStorage.setItem(this.STORAGE_KEY, JSON.stringify(session));
+        },
+        clearSession() {
+          sessionStorage.removeItem(this.STORAGE_KEY);
+        },
+        async login(username, password) {
+          const data = await SupabaseClient.callFunction("admin-login", { username, password });
+          this.setSession(data);
+          return data;
+        },
+        logout() {
+          this.clearSession();
+          AppRouter.showAdminLogin();
+        }
+      };
+
+      /* ---------------------------------------------------------
+         5. ExcelImportManager (SheetJS)
+         --------------------------------------------------------- */
+      const ExcelImportManager = {
+        ensureXlsx() {
+          if (!window.XLSX) throw new Error("مكتبة SheetJS غير محملة بعد.");
+        },
+        async parseQuestionsFile(file) {
+          this.ensureXlsx();
+          const buf = await file.arrayBuffer();
+          const wb = window.XLSX.read(buf, { type: "array" });
+          const sheet = wb.Sheets[wb.SheetNames[0]];
+          const rows = window.XLSX.utils.sheet_to_json(sheet, { defval: "", raw: false });
+
+          if (rows.length !== 10) {
+            throw new Error(`يجب أن يحتوي ملف الأسئلة على 10 أسئلة بالضبط (الحالي: ${rows.length}).`);
+          }
+
+          return rows.map((r, i) => {
+            const num = i + 1;
+            const question = String(r.question ?? "").trim();
+            const optionA = String(r.option_a ?? "").trim();
+            const optionB = String(r.option_b ?? "").trim();
+            const optionC = String(r.option_c ?? "").trim();
+            const optionD = String(r.option_d ?? "").trim();
+            const correct = String(r.correct_answer ?? "").trim().toUpperCase();
+
+            if (!question) throw new Error(`السؤال رقم ${num} فارغ.`);
+            if (!optionA || !optionB) throw new Error(`الاختيار A و B مطلوبان في السؤال ${num}.`);
+
+            const isTF = !optionC && !optionD;
+            if (!isTF && (!optionC || !optionD)) {
+              throw new Error(`السؤال ${num} يجب أن يحتوي على 4 اختيارات أو اختيارين (صح/خطأ).`);
+            }
+            if (isTF && !["A", "B"].includes(correct)) {
+              throw new Error(`السؤال ${num} (صح/خطأ): الإجابة الصحيحة يجب أن تكون A أو B.`);
+            }
+            if (!isTF && !["A", "B", "C", "D"].includes(correct)) {
+              throw new Error(`السؤال ${num}: الإجابة الصحيحة يجب أن تكون A أو B أو C أو D.`);
+            }
+
+            return {
+              question_text: question,
+              option_a: optionA,
+              option_b: optionB,
+              option_c: isTF ? null : optionC,
+              option_d: isTF ? null : optionD,
+              question_type: isTF ? "true_false" : "mcq",
+              correct_answer: correct
+            };
+          });
+        },
+        async parseStudentsFile(file) {
+          this.ensureXlsx();
+          const buf = await file.arrayBuffer();
+          const wb = window.XLSX.read(buf, { type: "array" });
+          const sheet = wb.Sheets[wb.SheetNames[0]];
+          const rows = window.XLSX.utils.sheet_to_json(sheet, { defval: "", raw: false });
+
+          const accepted = [];
+          const rejected = [];
+          const seen = new Set();
+          let duplicates = 0;
+
+          rows.forEach((r, idx) => {
+            const nid = ValidationManager.normalizeNationalId(r.national_id);
+            const name = String(r.student_name ?? r.full_name ?? "").trim();
+            const err = ValidationManager.validateNationalId(nid);
+            if (err) {
+              rejected.push({ row: idx + 2, national_id: nid, reason: err });
+              return;
+            }
+            if (name.length < 2) {
+              rejected.push({ row: idx + 2, national_id: nid, reason: "اسم الطالب مطلوب" });
+              return;
+            }
+            if (seen.has(nid)) {
+              duplicates++;
+              return;
+            }
+            seen.add(nid);
+            accepted.push({ national_id: nid, full_name: name });
+          });
+
+          return { total: rows.length, accepted, rejected, duplicates };
+        }
+      };
+
+      /* ---------------------------------------------------------
+         6. ExcelExportManager (SheetJS Multi-Sheet Export)
+         --------------------------------------------------------- */
+      const ExcelExportManager = {
+        exportExamResults(exam, stats, rows) {
+          if (!window.XLSX) throw new Error("مكتبة SheetJS غير محملة.");
+
+          // Sheet 1: Student Results (blank score for non-attenders, NEVER 0)
+          const sheet1Data = [
+            ["رقم الهوية", "اسم الطالب", "الدرجة", "حالة الاختبار", "تاريخ الإرسال"],
+            ...rows.map((r) => [
+              { t: "s", v: String(r.national_id) },
+              r.full_name,
+              r.score === null || r.score === undefined ? "" : Number(r.score),
+              r.status_label,
+              r.submitted_at ? UIManager.formatDate(r.submitted_at) : ""
+            ])
+          ];
+          const ws1 = window.XLSX.utils.aoa_to_sheet(sheet1Data);
+          ws1["!cols"] = [{ wch: 18 }, { wch: 30 }, { wch: 12 }, { wch: 20 }, { wch: 24 }];
+
+          // Sheet 2: Summary Statistics
+          const sheet2Data = [
+            ["الإحصائية", "القيمة"],
+            ["اسم الاختبار", exam.title],
+            ["عدد الطلاب المصرح لهم", Number(stats.authorized_count ?? 0)],
+            ["عدد الطلاب الذين أكملوا الاختبار", Number(stats.completed_count ?? 0)],
+            ["عدد الطلاب الذين لم يؤدوا الاختبار", Number(stats.pending_count ?? 0)],
+            ["نسبة المشاركة (%)", Number(stats.participation_rate ?? 0)],
+            ["متوسط الدرجات", Number(stats.average_score ?? 0)],
+            ["أعلى درجة", Number(stats.highest_score ?? 0)],
+            ["أقل درجة", Number(stats.lowest_score ?? 0)]
+          ];
+          const ws2 = window.XLSX.utils.aoa_to_sheet(sheet2Data);
+          ws2["!cols"] = [{ wch: 32 }, { wch: 28 }];
+
+          const wb = window.XLSX.utils.book_new();
+          window.XLSX.utils.book_append_sheet(wb, ws1, "النتائج");
+          window.XLSX.utils.book_append_sheet(wb, ws2, "الإحصائيات");
+
+          const safeName = exam.title.replace(/[\\/:*?"<>|]/g, "_");
+          window.XLSX.writeFile(wb, `نتائج_${safeName}.xlsx`);
+        }
+      };
+
+      /* ---------------------------------------------------------
+         7. AdminDashboard
+         --------------------------------------------------------- */
+      const AdminDashboard = {
+        async load() {
+          const token = AuthManager.getToken();
+          if (!token) return;
+          try {
+            const data = await SupabaseClient.callFunction(
+              "get-exam-results",
+              { action: "dashboard" },
+              { authToken: token }
+            );
+            const s = data.stats || {};
+            document.getElementById("stat-total-exams").textContent = s.total_exams ?? 0;
+            document.getElementById("stat-open-exams").textContent = s.open_exams ?? 0;
+            document.getElementById("stat-closed-exams").textContent = s.closed_exams ?? 0;
+            document.getElementById("stat-total-students").textContent = s.total_students ?? 0;
+            document.getElementById("stat-total-authorized").textContent = s.total_authorized ?? 0;
+            document.getElementById("stat-completed-attempts").textContent = s.completed_attempts ?? 0;
+            document.getElementById("stat-pending-attempts").textContent = s.pending_attempts ?? 0;
+
+            if (data.settings) {
+              AppRouter.applySettings(data.settings);
+            }
+          } catch (err) {
+            UIManager.toast(err.message, "error");
+            if (err.status === 401) AuthManager.logout();
+          }
+        }
+      };
+
+      /* ---------------------------------------------------------
+         8. ExamManager
+         --------------------------------------------------------- */
+      const ExamManager = {
+        page: 1,
+        pageSize: 20,
+        search: "",
+        includeArchived: false,
+        parsedQuestions: null,
+        parsedStudents: null,
+
+        init() {
+          document.getElementById("exams-search-input").addEventListener("input", (e) => {
+            this.search = e.target.value.trim();
+            this.page = 1;
+            this.loadList();
+          });
+          document.getElementById("show-archived-chk").addEventListener("change", (e) => {
+            this.includeArchived = e.target.checked;
+            this.page = 1;
+            this.loadList();
+          });
+          document.getElementById("goto-create-exam-btn").addEventListener("click", () => {
+            AppRouter.switchAdminTab("create-exam");
+          });
+
+          // Create Exam File Inputs
+          document.getElementById("questions-excel-input").addEventListener("change", async (e) => {
+            const alertEl = document.getElementById("create-exam-alert");
+            const previewBox = document.getElementById("questions-preview-box");
+            const saveBtn = document.getElementById("save-new-exam-btn");
+            UIManager.hideAlert(alertEl);
+            this.parsedQuestions = null;
+            saveBtn.disabled = true;
+
+            const file = e.target.files?.[0];
+            if (!file) {
+              previewBox.classList.add("hidden");
+              return;
+            }
+            try {
+              const qs = await ExcelImportManager.parseQuestionsFile(file);
+              this.parsedQuestions = qs;
+              this.renderQuestionsPreview(qs);
+              previewBox.classList.remove("hidden");
+              saveBtn.disabled = false;
+            } catch (err) {
+              previewBox.classList.add("hidden");
+              UIManager.showAlert(alertEl, err.message, "danger");
+            }
+          });
+
+          document.getElementById("students-excel-input").addEventListener("change", async (e) => {
+            const previewBox = document.getElementById("students-preview-box");
+            const summaryEl = document.getElementById("students-import-summary");
+            this.parsedStudents = null;
+
+            const file = e.target.files?.[0];
+            if (!file) {
+              previewBox.classList.add("hidden");
+              return;
+            }
+            try {
+              const res = await ExcelImportManager.parseStudentsFile(file);
+              this.parsedStudents = res.accepted;
+              summaryEl.textContent = `إجمالي الصفوف: ${res.total} | مقبول: ${res.accepted.length} | مكرر: ${res.duplicates} | مرفوض: ${res.rejected.length}`;
+              previewBox.classList.remove("hidden");
+            } catch (err) {
+              UIManager.showAlert(document.getElementById("create-exam-alert"), err.message, "danger");
+            }
+          });
+
+          document.getElementById("create-exam-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            await this.handleCreateExam();
+          });
+        },
+
+        renderQuestionsPreview(questions) {
+          const tbody = document.getElementById("questions-preview-body");
+          UIManager.clear(tbody);
+          questions.forEach((q, idx) => {
+            const optsText = q.question_type === "true_false"
+              ? `A: ${q.option_a} | B: ${q.option_b}`
+              : `A: ${q.option_a} | B: ${q.option_b} | C: ${q.option_c} | D: ${q.option_d}`;
+            tbody.appendChild(UIManager.el("tr", {}, [
+              UIManager.el("td", { "data-label": "#", text: String(idx + 1) }),
+              UIManager.el("td", { "data-label": "السؤال", text: q.question_text }),
+              UIManager.el("td", { "data-label": "النوع", text: q.question_type === "true_false" ? "صح / خطأ" : "اختيار من متعدد" }),
+              UIManager.el("td", { "data-label": "الاختيارات", text: optsText }),
+              UIManager.el("td", { "data-label": "الإجابة الصحيحة", text: q.correct_answer })
+            ]));
+          });
+        },
+
+        async handleCreateExam() {
+          const title = document.getElementById("new-exam-title").value.trim();
+          const alertEl = document.getElementById("create-exam-alert");
+          const btn = document.getElementById("save-new-exam-btn");
+
+          if (title.length < 2) {
+            UIManager.showAlert(alertEl, "اسم الاختبار يجب أن لا يقل عن حرفين.", "danger");
+            return;
+          }
+          if (!this.parsedQuestions || this.parsedQuestions.length !== 10) {
+            UIManager.showAlert(alertEl, "الرجاء رفع ملف أسئلة صحيح يحتوي على 10 أسئلة.", "danger");
+            return;
+          }
+
+          btn.disabled = true;
+          try {
+            await SupabaseClient.callFunction("create-exam", {
+              title,
+              questions: this.parsedQuestions,
+              students: this.parsedStudents || []
+            }, { authToken: AuthManager.getToken() });
+
+            UIManager.toast("تم إنشاء الاختبار بنجاح", "success");
+            document.getElementById("create-exam-form").reset();
+            document.getElementById("questions-preview-box").classList.add("hidden");
+            document.getElementById("students-preview-box").classList.add("hidden");
+            this.parsedQuestions = null;
+            this.parsedStudents = null;
+            AppRouter.switchAdminTab("exams");
+          } catch (err) {
+            UIManager.showAlert(alertEl, err.message, "danger");
+            btn.disabled = false;
+          }
+        },
+
+        async loadList() {
+          const tbody = document.getElementById("exams-table-body");
+          UIManager.clear(tbody);
+          tbody.appendChild(UIManager.el("tr", {}, UIManager.el("td", { colSpan: "8", text: "جاري التحميل..." })));
+
+          try {
+            const data = await SupabaseClient.callFunction("get-exam-results", {
+              action: "exams",
+              page: this.page,
+              page_size: this.pageSize,
+              search: this.search,
+              include_archived: this.includeArchived
+            }, { authToken: AuthManager.getToken() });
+
+            this.renderTable(data.exams || []);
+            this.renderPagination(data.pagination);
+            this.populateExamSelects(data.exams || []);
+          } catch (err) {
+            UIManager.toast(err.message, "error");
+          }
+        },
+
+        populateExamSelects(exams) {
+          const selects = [
+            document.getElementById("students-exam-filter"),
+            document.getElementById("results-exam-select")
+          ];
+          selects.forEach((sel, idx) => {
+            const current = sel.value;
+            UIManager.clear(sel);
+            sel.appendChild(UIManager.el("option", {
+              value: "",
+              text: idx === 0 ? "السجل العام للطلاب (الكل)" : "اختر الاختبار..."
+            }));
+            exams.forEach((ex) => {
+              sel.appendChild(UIManager.el("option", { value: ex.id, text: ex.title }));
+            });
+            if (current) sel.value = current;
+          });
+        },
+
+        renderTable(exams) {
+          const tbody = document.getElementById("exams-table-body");
+          UIManager.clear(tbody);
+          if (exams.length === 0) {
+            tbody.appendChild(UIManager.el("tr", {}, UIManager.el("td", { colSpan: "8", className: "empty-state", text: "لا توجد اختبارات مطابقة." })));
+            return;
+          }
+
+          exams.forEach((ex) => {
+            const actions = UIManager.el("div", { style: "display:flex; gap:0.35rem; flex-wrap:wrap;" });
+
+            if (ex.status === "draft" || ex.status === "closed") {
+              actions.appendChild(UIManager.el("button", {
+                type: "button",
+                className: "btn btn-primary btn-sm",
+                text: "فتح",
+                onClick: () => this.publishExam(ex)
+              }));
+            }
+            if (ex.status === "published") {
+              actions.appendChild(UIManager.el("button", {
+                type: "button",
+                className: "btn btn-danger btn-sm",
+                text: "إغلاق",
+                onClick: () => this.closeExam(ex)
+              }));
+              actions.appendChild(UIManager.el("button", {
+                type: "button",
+                className: "btn btn-secondary btn-sm",
+                text: "نسخ الرابط",
+                onClick: () => {
+                  const link = `${location.origin}${location.pathname}?exam=${ex.id}`;
+                  navigator.clipboard?.writeText(link);
+                  UIManager.toast("تم نسخ رابط الاختبار للطالب", "success");
+                }
+              }));
+            }
+
+            actions.appendChild(UIManager.el("button", {
+              type: "button",
+              className: "btn btn-secondary btn-sm",
+              text: "الأسئلة",
+              onClick: () => this.previewQuestions(ex)
+            }));
+            actions.appendChild(UIManager.el("button", {
+              type: "button",
+              className: "btn btn-secondary btn-sm",
+              text: "الطلاب",
+              onClick: () => {
+                document.getElementById("students-exam-filter").value = ex.id;
+                StudentManager.examId = ex.id;
+                StudentManager.page = 1;
+                AppRouter.switchAdminTab("students");
+              }
+            }));
+            actions.appendChild(UIManager.el("button", {
+              type: "button",
+              className: "btn btn-secondary btn-sm",
+              text: "النتائج",
+              onClick: () => {
+                document.getElementById("results-exam-select").value = ex.id;
+                ResultsManager.examId = ex.id;
+                ResultsManager.page = 1;
+                AppRouter.switchAdminTab("results");
+              }
+            }));
+            actions.appendChild(UIManager.el("button", {
+              type: "button",
+              className: "btn btn-ghost btn-sm",
+              text: "تعديل الاسم",
+              onClick: () => this.renameExam(ex)
+            }));
+            if (ex.status !== "archived") {
+              actions.appendChild(UIManager.el("button", {
+                type: "button",
+                className: "btn btn-ghost btn-sm",
+                text: "أرشفة",
+                onClick: () => this.archiveExam(ex)
+              }));
+            }
+
+            tbody.appendChild(UIManager.el("tr", {}, [
+              UIManager.el("td", { "data-label": "اسم الاختبار", text: ex.title }),
+              UIManager.el("td", { "data-label": "تاريخ الإنشاء", text: UIManager.formatDate(ex.created_at) }),
+              UIManager.el("td", { "data-label": "الأسئلة", text: String(ex.questions_count) }),
+              UIManager.el("td", { "data-label": "المصرح لهم", text: String(ex.authorized_count) }),
+              UIManager.el("td", { "data-label": "أرسلوا الإجابات", text: String(ex.submitted_count) }),
+              UIManager.el("td", { "data-label": "لم يؤدوا", text: String(ex.pending_count) }),
+              UIManager.el("td", { "data-label": "الحالة" }, UIManager.statusBadge(ex.status)),
+              UIManager.el("td", { "data-label": "الإجراءات" }, actions)
+            ]));
+          });
+        },
+
+        renderPagination(pag) {
+          const box = document.getElementById("exams-pagination");
+          UIManager.clear(box);
+          if (!pag || pag.total <= pag.page_size) return;
+          const totalPages = Math.ceil(pag.total / pag.page_size);
+          box.appendChild(UIManager.el("span", { text: `صفحة ${pag.page} من ${totalPages} (الإجمالي: ${pag.total})` }));
+          const btns = UIManager.el("div", { style: "display:flex; gap:0.5rem;" }, [
+            UIManager.el("button", {
+              type: "button",
+              className: "btn btn-secondary btn-sm",
+              text: "السابق",
+              disabled: pag.page <= 1 ? "disabled" : null,
+              onClick: () => { this.page--; this.loadList(); }
+            }),
+            UIManager.el("button", {
+              type: "button",
+              className: "btn btn-secondary btn-sm",
+              text: "التالي",
+              disabled: pag.page >= totalPages ? "disabled" : null,
+              onClick: () => { this.page++; this.loadList(); }
+            })
+          ]);
+          box.appendChild(btns);
+        },
+
+        async publishExam(ex) {
+          const ok = await UIManager.confirm("فتح الاختبار", `هل تريد فتح اختبار "${ex.title}" للطلاب الآن؟`, "فتح الاختبار");
+          if (!ok) return;
+          try {
+            await SupabaseClient.callFunction("publish-exam", { exam_id: ex.id }, { authToken: AuthManager.getToken() });
+            UIManager.toast("تم فتح الاختبار بنجاح", "success");
+            this.loadList();
+          } catch (err) {
+            UIManager.toast(err.message, "error");
+          }
+        },
+
+        async closeExam(ex) {
+          const ok = await UIManager.confirm("إغلاق الاختبار", `هل تريد إغلاق اختبار "${ex.title}" ومنع أي محاولات جديدة؟`, "إغلاق الاختبار", true);
+          if (!ok) return;
+          try {
+            await SupabaseClient.callFunction("close-exam", { exam_id: ex.id }, { authToken: AuthManager.getToken() });
+            UIManager.toast("تم إغلاق الاختبار", "success");
+            this.loadList();
+          } catch (err) {
+            UIManager.toast(err.message, "error");
+          }
+        },
+
+        async archiveExam(ex) {
+          const ok = await UIManager.confirm("أرشفة الاختبار", `سيتم أرشفة "${ex.title}" مع الاحتفاظ بكافة سجلات النتائج. هل تريد المتابعة؟`, "أرشفة", true);
+          if (!ok) return;
+          try {
+            await SupabaseClient.callFunction("update-exam", { action: "archive", exam_id: ex.id }, { authToken: AuthManager.getToken() });
+            UIManager.toast("تم أرشفة الاختبار مع حفظ النتائج", "success");
+            this.loadList();
+          } catch (err) {
+            UIManager.toast(err.message, "error");
+          }
+        },
+
+        async renameExam(ex) {
+          const dialog = document.getElementById("generic-dialog");
+          document.getElementById("generic-dialog-title").textContent = "تعديل اسم الاختبار";
+          const body = document.getElementById("generic-dialog-body");
+          UIManager.clear(body);
+          const input = UIManager.el("input", { type: "text", className: "form-input", value: ex.title });
+          const saveBtn = UIManager.el("button", {
+            type: "button",
+            className: "btn btn-primary",
+            style: "margin-top:0.75rem;",
+            text: "حفظ الاسم الجديد",
+            onClick: async () => {
+              const title = input.value.trim();
+              if (title.length < 2) return UIManager.toast("الاسم قصير جدًا", "error");
+              try {
+                await SupabaseClient.callFunction("update-exam", { action: "rename", exam_id: ex.id, title }, { authToken: AuthManager.getToken() });
+                dialog.close();
+                UIManager.toast("تم تحديث اسم الاختبار", "success");
+                this.loadList();
+              } catch (err) {
+                UIManager.toast(err.message, "error");
+              }
+            }
+          });
+          body.appendChild(UIManager.el("div", { className: "form-group" }, [
+            UIManager.el("label", { className: "form-label", text: "اسم الاختبار" }),
+            input,
+            saveBtn
+          ]));
+          dialog.showModal();
+        },
+
+        async previewQuestions(ex) {
+          try {
+            const data = await SupabaseClient.callFunction("get-exam-results", {
+              action: "questions_preview",
+              exam_id: ex.id
+            }, { authToken: AuthManager.getToken() });
+
+            const dialog = document.getElementById("generic-dialog");
+            document.getElementById("generic-dialog-title").textContent = `معاينة أسئلة: ${ex.title}`;
+            const body = document.getElementById("generic-dialog-body");
+            UIManager.clear(body);
+
+            if (data.has_attempts) {
+              body.appendChild(UIManager.el("div", {
+                className: "alert alert-warning",
+                text: "تنبيه: توجد محاولات مسجلة لهذا الاختبار؛ الأسئلة محمية من التعديل حفاظًا على نزاهة النتائج."
+              }));
+            }
+
+            (data.questions || []).forEach((q) => {
+              body.appendChild(UIManager.el("div", { className: "card", style: "margin-bottom:0.75rem;" }, [
+                UIManager.el("strong", { text: `${q.sort_order}. ${q.question_text}` }),
+                UIManager.el("div", { style: "margin-top:0.4rem; font-size:0.88rem; color:var(--text-secondary);" }, [
+                  UIManager.el("div", { text: `A: ${q.option_a}` }),
+                  UIManager.el("div", { text: `B: ${q.option_b}` }),
+                  q.option_c ? UIManager.el("div", { text: `C: ${q.option_c}` }) : null,
+                  q.option_d ? UIManager.el("div", { text: `D: ${q.option_d}` }) : null,
+                  UIManager.el("div", { style: "margin-top:0.3rem; color:var(--success); font-weight:700;", text: `الإجابة الصحيحة: ${q.correct_answer}` })
+                ])
+              ]));
+            });
+
+            dialog.showModal();
+          } catch (err) {
+            UIManager.toast(err.message, "error");
+          }
+        }
+      };
+
+      /* ---------------------------------------------------------
+         9. StudentManager
+         --------------------------------------------------------- */
+      const StudentManager = {
+        examId: "",
+        page: 1,
+        pageSize: 25,
+        search: "",
+        importBatch: null,
+
+        init() {
+          document.getElementById("students-exam-filter").addEventListener("change", (e) => {
+            this.examId = e.target.value;
+            this.page = 1;
+            this.load();
+          });
+          document.getElementById("students-search-input").addEventListener("input", (e) => {
+            this.search = e.target.value.trim();
+            this.page = 1;
+            this.load();
+          });
+
+          const addDlg = document.getElementById("add-student-dialog");
+          document.getElementById("open-add-student-modal-btn").addEventListener("click", () => {
+            document.getElementById("add-student-form").reset();
+            addDlg.showModal();
+          });
+          document.getElementById("close-add-student-btn").addEventListener("click", () => addDlg.close());
+          document.getElementById("cancel-add-student-btn").addEventListener("click", () => addDlg.close());
+
+          document.getElementById("add-student-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            if (!this.examId) return;
+            const nid = ValidationManager.normalizeNationalId(document.getElementById("manual-student-nid").value);
+            const fullName = document.getElementById("manual-student-name").value.trim();
+            const err = ValidationManager.validateNationalId(nid);
+            if (err) return UIManager.toast(err, "error");
+            if (fullName.length < 2) return UIManager.toast("اسم الطالب مطلوب", "error");
+
+            try {
+              await SupabaseClient.callFunction("add-exam-student", {
+                exam_id: this.examId,
+                national_id: nid,
+                full_name: fullName
+              }, { authToken: AuthManager.getToken() });
+              addDlg.close();
+              UIManager.toast("تمت إضافة الطالب بنجاح", "success");
+              this.load();
+            } catch (apiErr) {
+              UIManager.toast(apiErr.message, "error");
+            }
+          });
+
+          const impDlg = document.getElementById("import-students-dialog");
+          document.getElementById("open-import-students-modal-btn").addEventListener("click", () => {
+            document.getElementById("import-students-form").reset();
+            document.getElementById("modal-import-preview").classList.add("hidden");
+            document.getElementById("confirm-import-students-btn").disabled = true;
+            this.importBatch = null;
+            impDlg.showModal();
+          });
+          document.getElementById("close-import-students-btn").addEventListener("click", () => impDlg.close());
+          document.getElementById("cancel-import-students-btn").addEventListener("click", () => impDlg.close());
+
+          document.getElementById("modal-students-file").addEventListener("change", async (e) => {
+            const preview = document.getElementById("modal-import-preview");
+            const btn = document.getElementById("confirm-import-students-btn");
+            const file = e.target.files?.[0];
+            if (!file) return;
+            try {
+              const res = await ExcelImportManager.parseStudentsFile(file);
+              this.importBatch = res.accepted;
+              preview.textContent = `مقبول: ${res.accepted.length} | مكرر: ${res.duplicates} | مرفوض: ${res.rejected.length}`;
+              preview.classList.remove("hidden");
+              btn.disabled = res.accepted.length === 0;
+            } catch (err) {
+              UIManager.toast(err.message, "error");
+            }
+          });
+
+          document.getElementById("import-students-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            if (!this.importBatch || this.importBatch.length === 0) return;
+            try {
+              const res = await SupabaseClient.callFunction("import-students", {
+                exam_id: this.examId || null,
+                students: this.importBatch
+              }, { authToken: AuthManager.getToken(), timeoutMs: 45000 });
+              impDlg.close();
+              UIManager.toast(`تم استيراد ${res.accepted_count} طالب بنجاح`, "success");
+              this.load();
+            } catch (err) {
+              UIManager.toast(err.message, "error");
+            }
+          });
+        },
+
+        async load() {
+          const addBtn = document.getElementById("open-add-student-modal-btn");
+          addBtn.classList.toggle("hidden", !this.examId);
+
+          const tbody = document.getElementById("students-table-body");
+          UIManager.clear(tbody);
+          tbody.appendChild(UIManager.el("tr", {}, UIManager.el("td", { colSpan: "5", text: "جاري التحميل..." })));
+
+          try {
+            const payload = this.examId
+              ? { action: "exam_details", exam_id: this.examId, page: this.page, page_size: this.pageSize, search: this.search }
+              : { action: "students", page: this.page, page_size: this.pageSize, search: this.search };
+
+            const data = await SupabaseClient.callFunction("get-exam-results", payload, { authToken: AuthManager.getToken() });
+            const list = this.examId ? (data.rows || []) : (data.students || []);
+
+            UIManager.clear(tbody);
+            if (list.length === 0) {
+              tbody.appendChild(UIManager.el("tr", {}, UIManager.el("td", { colSpan: "5", className: "empty-state", text: "لا توجد سجلات طلاب." })));
+            } else {
+              list.forEach((st) => {
+                const actionCell = UIManager.el("td", { "data-label": "إجراءات" });
+                if (this.examId) {
+                  if (!st.completed) {
+                    actionCell.appendChild(UIManager.el("button", {
+                      type: "button",
+                      className: "btn btn-danger btn-sm",
+                      text: "إزالة",
+                      onClick: () => this.removeFromExam(st)
+                    }));
+                  } else {
+                    actionCell.textContent = "أتم الاختبار";
+                  }
+                } else {
+                  actionCell.textContent = "مسجل بالمنصة";
+                }
+
+                tbody.appendChild(UIManager.el("tr", {}, [
+                  UIManager.el("td", { "data-label": "رقم الهوية", text: st.national_id }),
+                  UIManager.el("td", { "data-label": "اسم الطالب", text: st.full_name }),
+                  UIManager.el("td", { "data-label": "الحالة", text: this.examId ? st.status_label : "نشط" }),
+                  UIManager.el("td", { "data-label": "التاريخ", text: UIManager.formatDate(st.added_at || st.created_at) }),
+                  actionCell
+                ]));
+              });
+            }
+            this.renderPagination(data.pagination);
+          } catch (err) {
+            UIManager.toast(err.message, "error");
+          }
+        },
+
+        renderPagination(pag) {
+          const box = document.getElementById("students-pagination");
+          UIManager.clear(box);
+          if (!pag || pag.total <= pag.page_size) return;
+          const totalPages = Math.ceil(pag.total / pag.page_size);
+          box.appendChild(UIManager.el("span", { text: `صفحة ${pag.page} من ${totalPages} (الإجمالي: ${pag.total})` }));
+          box.appendChild(UIManager.el("div", { style: "display:flex; gap:0.5rem;" }, [
+            UIManager.el("button", {
+              type: "button",
+              className: "btn btn-secondary btn-sm",
+              text: "السابق",
+              disabled: pag.page <= 1 ? "disabled" : null,
+              onClick: () => { this.page--; this.load(); }
+            }),
+            UIManager.el("button", {
+              type: "button",
+              className: "btn btn-secondary btn-sm",
+              text: "التالي",
+              disabled: pag.page >= totalPages ? "disabled" : null,
+              onClick: () => { this.page++; this.load(); }
+            })
+          ]));
+        },
+
+        async removeFromExam(st) {
+          const ok = await UIManager.confirm("إزالة طالب", `هل تريد إزالة صلاحية الطالب "${st.full_name}" من هذا الاختبار؟`, "إزالة", true);
+          if (!ok) return;
+          try {
+            await SupabaseClient.callFunction("remove-exam-student", {
+              exam_id: this.examId,
+              student_id: st.student_id
+            }, { authToken: AuthManager.getToken() });
+            UIManager.toast("تمت إزالة الطالب من الاختبار", "success");
+            this.load();
+          } catch (err) {
+            UIManager.toast(err.message, "error");
+          }
+        }
+      };
+
+      /* ---------------------------------------------------------
+         10. ResultsManager
+         --------------------------------------------------------- */
+      const ResultsManager = {
+        examId: "",
+        page: 1,
+        pageSize: 25,
+        search: "",
+
+        init() {
+          document.getElementById("results-exam-select").addEventListener("change", (e) => {
+            this.examId = e.target.value;
+            this.page = 1;
+            this.load();
+          });
+          document.getElementById("results-search-input").addEventListener("input", (e) => {
+            this.search = e.target.value.trim();
+            this.page = 1;
+            this.load();
+          });
+          document.getElementById("export-results-btn").addEventListener("click", () => this.exportExcel());
+        },
+
+        async load() {
+          const statsGrid = document.getElementById("results-stats-grid");
+          const exportBtn = document.getElementById("export-results-btn");
+          const tbody = document.getElementById("results-table-body");
+          UIManager.clear(tbody);
+
+          if (!this.examId) {
+            statsGrid.classList.add("hidden");
+            exportBtn.disabled = true;
+            tbody.appendChild(UIManager.el("tr", {}, UIManager.el("td", { colSpan: "6", className: "empty-state", text: "اختر اختبارًا لعرض نتائجه وإحصائياته." })));
+            return;
+          }
+
+          exportBtn.disabled = false;
+          tbody.appendChild(UIManager.el("tr", {}, UIManager.el("td", { colSpan: "6", text: "جاري التحميل..." })));
+
+          try {
+            const data = await SupabaseClient.callFunction("get-exam-results", {
+              action: "exam_details",
+              exam_id: this.examId,
+              page: this.page,
+              page_size: this.pageSize,
+              search: this.search
+            }, { authToken: AuthManager.getToken() });
+
+            const s = data.stats || {};
+            statsGrid.classList.remove("hidden");
+            document.getElementById("res-authorized").textContent = s.authorized_count ?? 0;
+            document.getElementById("res-completed").textContent = s.completed_count ?? 0;
+            document.getElementById("res-pending").textContent = s.pending_count ?? 0;
+            document.getElementById("res-rate").textContent = `${s.participation_rate ?? 0}%`;
+            document.getElementById("res-avg").textContent = s.average_score ?? 0;
+            document.getElementById("res-max").textContent = s.highest_score ?? 0;
+            document.getElementById("res-min").textContent = s.lowest_score ?? 0;
+
+            UIManager.clear(tbody);
+            const rows = data.rows || [];
+            if (rows.length === 0) {
+              tbody.appendChild(UIManager.el("tr", {}, UIManager.el("td", { colSpan: "6", className: "empty-state", text: "لا توجد نتائج مطابقة." })));
+            } else {
+              rows.forEach((r) => {
+                tbody.appendChild(UIManager.el("tr", {}, [
+                  UIManager.el("td", { "data-label": "رقم الهوية", text: r.national_id }),
+                  UIManager.el("td", { "data-label": "اسم الطالب", text: r.full_name }),
+                  UIManager.el("td", { "data-label": "اسم الاختبار", text: r.exam_title }),
+                  UIManager.el("td", { "data-label": "الدرجة من 10", text: r.completed ? `${r.score} / 10` : "—" }),
+                  UIManager.el("td", { "data-label": "حالة الاختبار" }, UIManager.el("span", {
+                    className: `badge ${r.completed ? "badge-published" : "badge-draft"}`,
+                    text: r.status_label
+                  })),
+                  UIManager.el("td", { "data-label": "تاريخ الإرسال", text: r.completed ? UIManager.formatDate(r.submitted_at) : "—" })
+                ]));
+              });
+            }
+          } catch (err) {
+            UIManager.toast(err.message, "error");
+          }
+        },
+
+        async exportExcel() {
+          if (!this.examId) return;
+          const btn = document.getElementById("export-results-btn");
+          btn.disabled = true;
+          try {
+            const data = await SupabaseClient.callFunction("export-exam-results", {
+              exam_id: this.examId
+            }, { authToken: AuthManager.getToken(), timeoutMs: 45000 });
+            ExcelExportManager.exportExamResults(data.exam, data.stats, data.rows);
+            UIManager.toast("تم تصدير ملف النتائج بنجاح", "success");
+          } catch (err) {
+            UIManager.toast(err.message, "error");
+          } finally {
+            btn.disabled = false;
+          }
+        }
+      };
+
+      /* ---------------------------------------------------------
+         11. ExamSessionManager (Student Exam Flow & Offline Draft)
+         --------------------------------------------------------- */
+      const ExamSessionManager = {
+        sessionToken: null,
+        examId: null,
+        nationalId: null,
+        questions: [],
+        answers: {},
+
+        draftKey(examId, nid) {
+          return `exam_draft_${examId}_${nid}`;
+        },
+
+        loadDraft(examId, nid) {
+          try {
+            const raw = localStorage.getItem(this.draftKey(examId, nid));
+            return raw ? JSON.parse(raw) : {};
+          } catch {
+            return {};
+          }
+        },
+
+        saveDraft() {
+          if (!this.examId || !this.nationalId) return;
+          localStorage.setItem(this.draftKey(this.examId, this.nationalId), JSON.stringify({
+            answers: this.answers,
+            idempotency_key: this.getOrCreateIdempotencyKey()
+          }));
+        },
+
+        clearDraft() {
+          if (!this.examId || !this.nationalId) return;
+          localStorage.removeItem(this.draftKey(this.examId, this.nationalId));
+        },
+
+        getOrCreateIdempotencyKey() {
+          const existing = this.loadDraft(this.examId, this.nationalId)?.idempotency_key;
+          if (existing) return existing;
+          return (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+        },
+
+        urlExamId: null,
+
+        async init() {
+          const params = new URLSearchParams(location.search);
+          const rawExamId = params.get("exam");
+          this.urlExamId = rawExamId && ValidationManager.isUuid(rawExamId) ? rawExamId.trim() : null;
+
+          document.getElementById("student-login-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            await this.handleStudentEnter();
+          });
+        },
+
+        async handleStudentEnter() {
+          const alertEl = document.getElementById("student-login-alert");
+          const btn = document.getElementById("student-enter-btn");
+          UIManager.hideAlert(alertEl);
+
+          const nid = ValidationManager.normalizeNationalId(document.getElementById("student-national-id").value);
+
+          const nidErr = ValidationManager.validateNationalId(nid);
+          if (nidErr) {
+            UIManager.showAlert(alertEl, nidErr, "danger");
+            return;
+          }
+
+          btn.disabled = true;
+          btn.textContent = "جاري التحقق...";
+          try {
+            const payload = { national_id: nid };
+            if (this.urlExamId) payload.exam_id = this.urlExamId;
+
+            const data = await SupabaseClient.callFunction("get-exam-access", payload);
+
+            this.sessionToken = data.session_token;
+            this.examId = data.exam.id;
+            this.nationalId = nid;
+            this.questions = data.questions || [];
+
+            const draft = this.loadDraft(this.examId, this.nationalId);
+            this.answers = draft.answers || {};
+
+            document.getElementById("active-exam-title").textContent = data.exam.title;
+            document.getElementById("active-student-name").textContent = `الطالب: ${data.student.full_name}`;
+
+            this.renderQuestions();
+            document.getElementById("student-login-section").classList.add("hidden");
+            document.getElementById("student-exam-section").classList.remove("hidden");
+          } catch (err) {
+            UIManager.showAlert(alertEl, err.message, "danger");
+          } finally {
+            btn.disabled = false;
+            btn.textContent = "دخول الاختبار";
+          }
+        },
+
+        renderQuestions() {
+          const container = document.getElementById("questions-container");
+          UIManager.clear(container);
+
+          this.questions.forEach((q, idx) => {
+            const qNum = idx + 1;
+            const currentAns = this.answers[q.id] || "";
+            const card = UIManager.el("article", {
+              className: `question-card ${currentAns ? "answered" : ""}`,
+              id: `q-card-${q.id}`
+            });
+
+            card.appendChild(UIManager.el("span", { className: "question-num", text: `السؤال ${qNum}` }));
+            card.appendChild(UIManager.el("h3", { className: "question-text", text: q.question_text }));
+
+            const optsList = UIManager.el("div", { className: "options-list" });
+            const entries = [
+              ["A", q.option_a],
+              ["B", q.option_b],
+              q.option_c ? ["C", q.option_c] : null,
+              q.option_d ? ["D", q.option_d] : null
+            ].filter(Boolean);
+
+            entries.forEach(([key, labelText]) => {
+              const isSelected = currentAns === key;
+              const radio = UIManager.el("input", {
+                type: "radio",
+                name: `q_${q.id}`,
+                value: key,
+                checked: isSelected ? "checked" : null,
+                onChange: () => {
+                  this.answers[q.id] = key;
+                  this.saveDraft();
+                  card.classList.add("answered");
+                  optsList.querySelectorAll(".option-label").forEach((lbl) => lbl.classList.remove("selected"));
+                  label.classList.add("selected");
+                  this.updateCounter();
+                }
+              });
+              const label = UIManager.el("label", {
+                className: `option-label ${isSelected ? "selected" : ""}`
+              }, [radio, UIManager.el("span", { text: labelText })]);
+              optsList.appendChild(label);
+            });
+
+            card.appendChild(optsList);
+            container.appendChild(card);
+          });
+
+          this.updateCounter();
+        },
+
+        updateCounter() {
+          const count = Object.keys(this.answers).filter((qid) =>
+            this.questions.some((q) => q.id === qid && this.answers[qid])
+          ).length;
+          document.getElementById("answered-counter").textContent = `تمت الإجابة: ${count} / 10`;
+        }
+      };
+
+      /* ---------------------------------------------------------
+         12. ExamSubmissionManager (Idempotent & Network-Safe)
+         --------------------------------------------------------- */
+      const ExamSubmissionManager = {
+        submitting: false,
+        pendingIdempotencyKey: null,
+
+        init() {
+          document.getElementById("student-exam-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            await this.handleSubmit();
+          });
+
+          window.addEventListener("online", () => {
+            document.getElementById("network-badge").classList.add("hidden");
+            const alertEl = document.getElementById("student-exam-alert");
+            if (this.pendingIdempotencyKey) {
+              UIManager.showAlert(alertEl, "عاد الاتصال بالإنترنت. جاري التحقق من إرسال إجاباتك...", "info");
+              this.executeSubmission(this.pendingIdempotencyKey);
+            }
+          });
+
+          window.addEventListener("offline", () => {
+            document.getElementById("network-badge").classList.remove("hidden");
+          });
+        },
+
+        async handleSubmit() {
+          if (this.submitting) return;
+          const alertEl = document.getElementById("student-exam-alert");
+          UIManager.hideAlert(alertEl);
+
+          const qs = ExamSessionManager.questions;
+          const ans = ExamSessionManager.answers;
+          const missing = qs.filter((q) => !ans[q.id]);
+
+          if (missing.length > 0) {
+            UIManager.showAlert(alertEl, `يجب الإجابة عن جميع الأسئلة العشرة قبل الإرسال (متبقي ${missing.length}).`, "warning");
+            document.getElementById(`q-card-${missing[0].id}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+            return;
+          }
+
+          const confirmed = await UIManager.confirm(
+            "تأكيد إرسال الاختبار",
+            "هل أنت متأكد من إرسال إجاباتك النهائية؟ لا يمكن التعديل أو إعادة المحاولة بعد الإرسال.",
+            "نعم، إرسال الإجابات"
+          );
+          if (!confirmed) return;
+
+          const idempKey = ExamSessionManager.getOrCreateIdempotencyKey();
+          this.pendingIdempotencyKey = idempKey;
+          await this.executeSubmission(idempKey);
+        },
+
+        async executeSubmission(idempotencyKey) {
+          if (this.submitting) return;
+          this.submitting = true;
+          const btn = document.getElementById("submit-exam-btn");
+          const alertEl = document.getElementById("student-exam-alert");
+          btn.disabled = true;
+          btn.textContent = "جاري الإرسال...";
+
+          const answersPayload = ExamSessionManager.questions.map((q) => ({
+            question_id: q.id,
+            selected_answer: ExamSessionManager.answers[q.id]
+          }));
+
+          try {
+            const res = await SupabaseClient.callFunction("submit-exam", {
+              session_token: ExamSessionManager.sessionToken,
+              exam_id: ExamSessionManager.examId,
+              idempotency_key: idempotencyKey,
+              answers: answersPayload
+            }, { timeoutMs: 25000 });
+
+            this.pendingIdempotencyKey = null;
+            ExamSessionManager.clearDraft();
+            document.getElementById("student-exam-section").classList.add("hidden");
+            document.getElementById("student-success-section").classList.remove("hidden");
+            document.getElementById("submission-timestamp").textContent = `وقت التسجيل: ${UIManager.formatDate(res.submitted_at)}`;
+            UIManager.refreshIcons();
+          } catch (err) {
+            if (err.code === "NETWORK_ERROR" || err.code === "TIMEOUT") {
+              UIManager.showAlert(
+                alertEl,
+                "انقطع الاتصال أثناء الإرسال. إجاباتك محفوظة محليًا، وسيتم إعادة التحقق عند عودة الاتصال أو يمكنك الضغط على إرسال مرة أخرى.",
+                "warning"
+              );
+            } else {
+              this.pendingIdempotencyKey = null;
+              UIManager.showAlert(alertEl, err.message, "danger");
+            }
+            btn.disabled = false;
+            btn.textContent = "إرسال الاختبار";
+          } finally {
+            this.submitting = false;
+          }
+        }
+      };
+
+      /* ---------------------------------------------------------
+         AppRouter & Bootstrap
+         --------------------------------------------------------- */
+      const AppRouter = {
+        mode: "student",
+        init() {
+          document.getElementById("go-admin-link").addEventListener("click", (e) => {
+            e.preventDefault();
+            if (AuthManager.getToken()) this.showAdminApp();
+            else this.showAdminLogin();
+          });
+
+          document.getElementById("back-to-student-link").addEventListener("click", (e) => {
+            e.preventDefault();
+            this.showStudentPortal();
+          });
+
+          document.getElementById("mobile-nav-btn").addEventListener("click", () => {
+            document.getElementById("admin-sidebar").classList.toggle("open");
+          });
+
+          document.getElementById("admin-login-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const alertEl = document.getElementById("admin-login-alert");
+            const btn = document.getElementById("admin-login-btn");
+            UIManager.hideAlert(alertEl);
+            btn.disabled = true;
+            try {
+              await AuthManager.login(
+                document.getElementById("admin-username").value.trim(),
+                document.getElementById("admin-password").value
+              );
+              this.showAdminApp();
+            } catch (err) {
+              UIManager.showAlert(alertEl, err.message, "danger");
+            } finally {
+              btn.disabled = false;
+            }
+          });
+
+          document.getElementById("admin-logout-btn").addEventListener("click", () => AuthManager.logout());
+
+          document.querySelectorAll(".nav-item[data-tab]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              this.switchAdminTab(btn.getAttribute("data-tab"));
+              document.getElementById("admin-sidebar").classList.remove("open");
+            });
+          });
+
+          document.getElementById("refresh-dashboard-btn").addEventListener("click", () => AdminDashboard.load());
+
+          document.getElementById("close-generic-dialog-btn").addEventListener("click", () => document.getElementById("generic-dialog").close());
+          document.getElementById("ok-generic-dialog-btn").addEventListener("click", () => document.getElementById("generic-dialog").close());
+
+          document.getElementById("settings-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const url = document.getElementById("set-supabase-url").value.trim();
+            const anon = document.getElementById("set-supabase-anon").value.trim();
+            if (url) localStorage.setItem("platform_supabase_url", url);
+            if (anon) localStorage.setItem("platform_supabase_anon_key", anon);
+            window.__PLATFORM_CONFIG__ = { SUPABASE_URL: url, SUPABASE_ANON_KEY: anon };
+
+            try {
+              const res = await SupabaseClient.callFunction("update-exam", {
+                action: "update_settings",
+                settings: {
+                  platform_title: document.getElementById("set-platform-title").value.trim(),
+                  institute_name: document.getElementById("set-institute-name").value.trim(),
+                  national_id_length: Number(document.getElementById("set-nid-length").value),
+                  national_id_digits_only: document.getElementById("set-nid-digits").checked
+                }
+              }, { authToken: AuthManager.getToken() });
+              this.applySettings(res.settings);
+              UIManager.toast("تم حفظ الإعدادات بنجاح", "success");
+            } catch (err) {
+              UIManager.toast(err.message, "error");
+            }
+          });
+
+          ExamManager.init();
+          StudentManager.init();
+          ResultsManager.init();
+          ExamSessionManager.init();
+          ExamSubmissionManager.init();
+          this.loadInitialSettings();
+
+          if (location.hash === "#admin") {
+            if (AuthManager.getToken()) this.showAdminApp();
+            else this.showAdminLogin();
+          } else {
+            this.showStudentPortal();
+          }
+
+          UIManager.refreshIcons();
+        },
+
+        async loadInitialSettings() {
+          const settings = await SupabaseClient.fetchPublicSettings();
+          if (settings) this.applySettings(settings);
+        },
+
+        applySettings(s) {
+          if (!s) return;
+          ValidationManager.settings.national_id_length = s.national_id_length || 10;
+          ValidationManager.settings.national_id_digits_only = s.national_id_digits_only !== false;
+
+          if (s.platform_title) {
+            document.getElementById("st-platform-title").textContent = s.platform_title;
+          }
+          if (s.institute_name) {
+            document.getElementById("st-institute-name").textContent = s.institute_name;
+          }
+          document.getElementById("set-platform-title").value = s.platform_title || "منصة الاختبارات الشهرية";
+          document.getElementById("set-institute-name").value = s.institute_name || "المعهد السعودي المتخصص العالي للتدريب";
+          document.getElementById("set-nid-length").value = ValidationManager.settings.national_id_length;
+          document.getElementById("set-nid-digits").checked = ValidationManager.settings.national_id_digits_only;
+          document.getElementById("set-supabase-url").value = window.__PLATFORM_CONFIG__.SUPABASE_URL || "";
+          document.getElementById("set-supabase-anon").value = window.__PLATFORM_CONFIG__.SUPABASE_ANON_KEY || "";
+        },
+
+        showStudentPortal() {
+          this.mode = "student";
+          document.getElementById("view-student").classList.remove("hidden");
+          document.getElementById("view-admin-login").classList.add("hidden");
+          document.getElementById("view-admin-app").classList.add("hidden");
+        },
+
+        showAdminLogin() {
+          this.mode = "admin";
+          document.getElementById("view-student").classList.add("hidden");
+          document.getElementById("view-admin-login").classList.remove("hidden");
+          document.getElementById("view-admin-app").classList.add("hidden");
+        },
+
+        showAdminApp() {
+          this.mode = "admin";
+          document.getElementById("view-student").classList.add("hidden");
+          document.getElementById("view-admin-login").classList.add("hidden");
+          document.getElementById("view-admin-app").classList.remove("hidden");
+          this.switchAdminTab("dashboard");
+          ExamManager.loadList();
+        },
+
+        switchAdminTab(tabName) {
+          document.querySelectorAll(".admin-tab").forEach((el) => el.classList.add("hidden"));
+          document.getElementById(`tab-${tabName}`)?.classList.remove("hidden");
+          document.querySelectorAll(".nav-item[data-tab]").forEach((btn) => {
+            btn.classList.toggle("active", btn.getAttribute("data-tab") === tabName);
+          });
+
+          if (tabName === "dashboard") AdminDashboard.load();
+          if (tabName === "exams") ExamManager.loadList();
+          if (tabName === "students") StudentManager.load();
+          if (tabName === "results") ResultsManager.load();
+          UIManager.refreshIcons();
+        }
+      };
+
+      document.addEventListener("DOMContentLoaded", () => AppRouter.init());
+    })();
+  </script>
+</body>
+</html>

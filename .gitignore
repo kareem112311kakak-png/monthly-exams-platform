@@ -1,0 +1,19 @@
+# Dependencies & OS
+node_modules/
+.DS_Store
+Thumbs.db
+
+# Environment & Secrets
+.env
+.env.local
+.env.production
+*.pem
+*.key
+
+# Supabase local
+supabase/.branches/
+supabase/.temp/
+
+# Test & coverage outputs
+test-results/
+playwright-report/

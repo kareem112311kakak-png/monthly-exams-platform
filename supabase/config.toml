@@ -1,0 +1,48 @@
+project_id = "online-exam-platform"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "storage", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+major_version = 17
+
+[functions.admin-login]
+verify_jwt = false
+
+[functions.create-exam]
+verify_jwt = false
+
+[functions.update-exam]
+verify_jwt = false
+
+[functions.publish-exam]
+verify_jwt = false
+
+[functions.close-exam]
+verify_jwt = false
+
+[functions.import-students]
+verify_jwt = false
+
+[functions.add-exam-student]
+verify_jwt = false
+
+[functions.remove-exam-student]
+verify_jwt = false
+
+[functions.get-exam-access]
+verify_jwt = false
+
+[functions.submit-exam]
+verify_jwt = false
+
+[functions.get-exam-results]
+verify_jwt = false
+
+[functions.export-exam-results]
+verify_jwt = false
