@@ -63,10 +63,9 @@ Deno.serve(async (req: Request) => {
     const examId = requireUuid(body.exam_id, "الاختبار");
 
     if (body.action === "delete") {
-      const { error: delErr } = await admin.supabase
-        .from("exams")
-        .delete()
-        .eq("id", examId);
+      const { error: delErr } = await admin.supabase.rpc("fn_delete_exam", {
+        p_exam_id: examId,
+      });
 
       if (delErr) {
         throw new HttpError("DELETE_FAILED", "تعذر حذف الاختبار", 400, delErr.message);
