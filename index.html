@@ -64,8 +64,12 @@
       margin: 0;
       font-family: "IBM Plex Sans Arabic", system-ui, -apple-system, sans-serif;
       background-color: var(--bg-page);
+      background-image:
+        radial-gradient(circle at 12% 15%, rgba(15, 118, 110, 0.07), transparent 42%),
+        radial-gradient(circle at 88% 85%, rgba(2, 132, 199, 0.06), transparent 42%);
+      background-attachment: fixed;
       color: var(--text-primary);
-      line-height: 1.6;
+      line-height: 1.65;
       min-height: 100dvh;
       overflow-x: hidden;
     }
@@ -99,11 +103,14 @@
     }
 
     .btn-primary {
-      background-color: var(--primary);
+      background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);
       color: #ffffff;
+      box-shadow: 0 4px 12px rgba(15, 118, 110, 0.22);
     }
     .btn-primary:hover:not(:disabled) {
-      background-color: var(--primary-hover);
+      filter: brightness(1.05);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(15, 118, 110, 0.28);
     }
 
     .btn-secondary {
@@ -441,35 +448,98 @@
     /* Student Portal */
     .student-container {
       max-width: 760px;
-      margin: 1.5rem auto;
-      padding: 0 1rem 3rem;
+      margin: 0 auto;
+      padding: 1.5rem 1rem 2rem;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
     }
 
     .student-login-card {
-      max-width: 460px;
-      margin: 2.5rem auto;
-      padding: 2rem 1.5rem;
+      width: 100%;
+      max-width: 450px;
+      margin: 0 auto;
+      padding: 2.25rem 2rem;
+      border-radius: 20px;
+      border: 1px solid rgba(226, 232, 240, 0.9);
+      box-shadow: 0 14px 36px -10px rgba(15, 23, 42, 0.09), 0 2px 8px rgba(15, 23, 42, 0.04);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .student-login-card::before {
+      content: "";
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline: 0;
+      height: 4px;
+      background: linear-gradient(90deg, #0f766e, #14b8a6, #0284c7);
+    }
+
+    .nid-input {
+      text-align: center;
+      font-size: 1.05rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+    }
+
+    .nid-input::placeholder {
+      font-size: 0.9rem;
+      font-weight: 400;
+      letter-spacing: 0;
+    }
+
+    .institute-pill {
+      display: inline-block;
+      margin-top: 0.35rem;
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      background-color: var(--primary-soft);
+      color: var(--primary-text);
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+
+    .footer-admin-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.4rem 0.9rem;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-decoration: none;
+      transition: background-color var(--transition), color var(--transition);
+    }
+
+    .footer-admin-link:hover {
+      background-color: rgba(15, 23, 42, 0.05);
+      color: var(--text-primary);
     }
 
     .brand-icon {
-      width: 40px;
-      height: 40px;
-      border-radius: var(--radius-sm);
-      background: var(--primary);
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #0f766e, #0d9488);
       color: #fff;
       display: grid;
       place-items: center;
       flex-shrink: 0;
+      box-shadow: 0 8px 18px rgba(15, 118, 110, 0.22);
     }
 
     .exam-progress-bar {
       position: sticky;
       top: 12px;
       z-index: 20;
-      background: var(--bg-surface);
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(8px);
       border: 1px solid var(--border-color);
       border-radius: var(--radius-md);
-      padding: 0.85rem 1.1rem;
+      padding: 0.9rem 1.15rem;
       margin-bottom: 1.25rem;
       box-shadow: var(--shadow-md);
       display: flex;
@@ -679,11 +749,11 @@
     <!-- Step 1: Student Login -->
     <section id="student-login-section" class="card student-login-card">
       <div style="text-align: center; margin-bottom: 1.5rem;">
-        <div class="brand-icon" style="margin: 0 auto 0.75rem; width: 52px; height: 52px;">
+        <div class="brand-icon" style="margin: 0 auto 0.9rem; width: 56px; height: 56px;">
           <i data-lucide="file-check-2"></i>
         </div>
-        <h1 style="margin: 0 0 0.25rem; font-size: 1.35rem;" id="st-platform-title">منصة الاختبارات الشهرية</h1>
-        <p style="margin: 0; color: var(--text-muted); font-size: 0.92rem;" id="st-institute-name">المعهد السعودي المتخصص العالي للتدريب</p>
+        <h1 style="margin: 0 0 0.25rem; font-size: 1.4rem; font-weight: 700;" id="st-platform-title">منصة الاختبارات الشهرية</h1>
+        <span class="institute-pill" id="st-institute-name">المعهد السعودي المتخصص العالي للتدريب</span>
       </div>
 
       <div id="student-login-alert" class="alert alert-danger hidden" role="alert"></div>
@@ -694,7 +764,7 @@
           <input
             type="text"
             id="student-national-id"
-            class="form-input"
+            class="form-input nid-input"
             inputmode="numeric"
             minlength="10"
             maxlength="10"
@@ -715,9 +785,10 @@
       </p>
     </section>
 
-    <footer style="text-align: center; margin-top: 1.5rem;">
-      <a href="#admin" id="go-admin-link" style="font-size: 0.85rem; color: var(--text-muted); text-decoration: none;">
-        دخول بوابة الإدارة
+    <footer style="text-align: center; margin-top: 1.25rem;">
+      <a href="#admin" id="go-admin-link" class="footer-admin-link">
+        <i data-lucide="shield-check" style="width: 15px; height: 15px;"></i>
+        <span>دخول بوابة الإدارة</span>
       </a>
     </footer>
 
@@ -790,9 +861,9 @@
         </button>
       </form>
     </section>
-    <div style="text-align: center; margin-top: 1rem;">
-      <a href="#" id="back-to-student-link" style="font-size: 0.85rem; color: var(--text-muted); text-decoration: none;">
-        العودة إلى واجهة الطالب
+    <div style="text-align: center; margin-top: 1.25rem;">
+      <a href="#" id="back-to-student-link" class="footer-admin-link">
+        <span>العودة إلى واجهة الطالب</span>
       </a>
     </div>
   </main>
