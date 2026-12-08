@@ -1,12 +1,13 @@
 import { handleCors } from "../_shared/cors.ts";
 import { requireAdmin } from "../_shared/auth.ts";
 import { handleEdgeError, HttpError, jsonOk, parseJsonBody } from "../_shared/response.ts";
-import { requireUuid } from "../_shared/validation.ts";
+import { requireUuid, validateQuestionsPayload } from "../_shared/validation.ts";
 
 interface UpdateExamBody {
-  action?: "rename" | "delete" | "update_settings";
+  action?: "rename" | "delete" | "update_settings" | "update_questions";
   exam_id?: string;
   title?: string;
+  questions?: unknown[];
   settings?: {
     institute_name?: string;
     platform_title?: string;
@@ -71,6 +72,44 @@ Deno.serve(async (req: Request) => {
         throw new HttpError("DELETE_FAILED", "تعذر حذف الاختبار", 400, delErr.message);
       }
       return jsonOk({ deleted: true, exam_id: examId });
+    }
+
+    if (body.action === "update_questions") {
+      const { count: attemptCount } = await admin.supabase
+        .from("exam_attempts")
+        .select("id", { count: "exact", head: true })
+        .eq("exam_id", examId);
+
+      if ((attemptCount ?? 0) > 0) {
+        throw new HttpError(
+          "CANNOT_MODIFY_QUESTIONS_WITH_ATTEMPTS",
+          "لا يمكن تعديل الأسئلة بعد بدء وجود محاولات مسجلة",
+          409,
+        );
+      }
+
+      const normalized = validateQuestionsPayload(body.questions);
+      for (const q of normalized) {
+        const { error: qUpdErr } = await admin.supabase
+          .from("exam_questions")
+          .update({
+            question_text: q.question_text,
+            option_a: q.option_a,
+            option_b: q.option_b,
+            option_c: q.option_c,
+            option_d: q.option_d,
+            question_type: q.question_type,
+            correct_answer: q.correct_answer,
+          })
+          .eq("exam_id", examId)
+          .eq("sort_order", q.sort_order);
+
+        if (qUpdErr) {
+          throw new HttpError("UPDATE_QUESTIONS_FAILED", "تعذر تحديث الأسئلة", 500, qUpdErr.message);
+        }
+      }
+
+      return jsonOk({ updated: true, exam_id: examId });
     }
 
     // Default: rename exam

@@ -930,11 +930,7 @@
        ========================================================= -->
   <div id="view-admin-app" class="admin-shell hidden">
     <aside id="admin-sidebar" class="sidebar" aria-label="القائمة الرئيسية">
-      <button type="button" class="nav-item active" data-tab="dashboard">
-        <i data-lucide="layout-dashboard"></i>
-        <span>الرئيسية</span>
-      </button>
-      <button type="button" class="nav-item" data-tab="exams">
+      <button type="button" class="nav-item active" data-tab="exams">
         <i data-lucide="clipboard-list"></i>
         <span>إدارة الاختبارات</span>
       </button>
@@ -968,38 +964,14 @@
           <span>القائمة</span>
         </button>
       </div>
-      <!-- TAB 1: Dashboard -->
-      <section id="tab-dashboard" class="admin-tab">
-        <div class="toolbar">
-          <h2 style="margin: 0; font-size: 1.3rem;">لوحة المعلومات الرئيسية</h2>
-          <button type="button" id="refresh-dashboard-btn" class="btn btn-secondary btn-sm">
-            <i data-lucide="refresh-cw"></i>
-            <span>تحديث الإحصائيات</span>
-          </button>
-        </div>
-
-        <div class="stats-grid" id="dashboard-stats-grid">
-          <div class="stat-card"><span class="stat-label">إجمالي الاختبارات</span><strong class="stat-value" id="stat-total-exams">-</strong></div>
-          <div class="stat-card"><span class="stat-label">الاختبارات المفتوحة</span><strong class="stat-value" id="stat-open-exams" style="color: var(--success);">-</strong></div>
-          <div class="stat-card"><span class="stat-label">الاختبارات المغلقة</span><strong class="stat-value" id="stat-closed-exams" style="color: var(--danger);">-</strong></div>
-          <div class="stat-card"><span class="stat-label">إجمالي الطلاب</span><strong class="stat-value" id="stat-total-students">-</strong></div>
-          <div class="stat-card"><span class="stat-label">إجمالي المصرح لهم</span><strong class="stat-value" id="stat-total-authorized">-</strong></div>
-          <div class="stat-card"><span class="stat-label">الاختبارات المكتملة</span><strong class="stat-value" id="stat-completed-attempts" style="color: var(--primary);">-</strong></div>
-          <div class="stat-card"><span class="stat-label">لم يؤدوا الاختبارات</span><strong class="stat-value" id="stat-pending-attempts" style="color: var(--warning);">-</strong></div>
-        </div>
-      </section>
-
       <!-- TAB 2: Manage Exams -->
-      <section id="tab-exams" class="admin-tab hidden">
+      <section id="tab-exams" class="admin-tab">
         <div class="toolbar">
           <h2 style="margin: 0; font-size: 1.3rem;">إدارة الاختبارات</h2>
-          <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-            <input type="search" id="exams-search-input" class="form-input" style="width: 220px; min-height: 38px;" placeholder="بحث باسم الاختبار..." />
-            <button type="button" id="goto-create-exam-btn" class="btn btn-primary btn-sm">
-              <i data-lucide="plus"></i>
-              <span>إنشاء اختبار</span>
-            </button>
-          </div>
+          <button type="button" id="goto-create-exam-btn" class="btn btn-primary btn-sm">
+            <i data-lucide="plus"></i>
+            <span>إنشاء اختبار</span>
+          </button>
         </div>
 
         <div class="table-wrapper" tabindex="0" role="region" aria-label="جدول الاختبارات">
@@ -1007,11 +979,6 @@
             <thead>
               <tr>
                 <th>اسم الاختبار</th>
-                <th>تاريخ الإنشاء</th>
-                <th>الأسئلة</th>
-                <th>المصرح لهم</th>
-                <th>أرسلوا الإجابات</th>
-                <th>لم يؤدوا</th>
                 <th>الحالة</th>
                 <th>الإجراءات</th>
               </tr>
@@ -1733,20 +1700,10 @@
               { action: "dashboard" },
               { authToken: token }
             );
-            const s = data.stats || {};
-            document.getElementById("stat-total-exams").textContent = s.total_exams ?? 0;
-            document.getElementById("stat-open-exams").textContent = s.open_exams ?? 0;
-            document.getElementById("stat-closed-exams").textContent = s.closed_exams ?? 0;
-            document.getElementById("stat-total-students").textContent = s.total_students ?? 0;
-            document.getElementById("stat-total-authorized").textContent = s.total_authorized ?? 0;
-            document.getElementById("stat-completed-attempts").textContent = s.completed_attempts ?? 0;
-            document.getElementById("stat-pending-attempts").textContent = s.pending_attempts ?? 0;
-
             if (data.settings) {
               AppRouter.applySettings(data.settings);
             }
           } catch (err) {
-            UIManager.toast(err.message, "error");
             if (err.status === 401) AuthManager.logout();
           }
         }
@@ -1758,16 +1715,10 @@
       const ExamManager = {
         page: 1,
         pageSize: 20,
-        search: "",
         parsedQuestions: null,
         parsedStudents: null,
 
         init() {
-          document.getElementById("exams-search-input").addEventListener("input", (e) => {
-            this.search = e.target.value.trim();
-            this.page = 1;
-            this.loadList();
-          });
           document.getElementById("goto-create-exam-btn").addEventListener("click", () => {
             AppRouter.switchAdminTab("create-exam");
           });
@@ -1893,14 +1844,13 @@
         async loadList() {
           const tbody = document.getElementById("exams-table-body");
           UIManager.clear(tbody);
-          tbody.appendChild(UIManager.el("tr", {}, UIManager.el("td", { colSpan: "8", text: "جاري التحميل..." })));
+          tbody.appendChild(UIManager.el("tr", {}, UIManager.el("td", { colSpan: "3", text: "جاري التحميل..." })));
 
           try {
             const data = await SupabaseClient.callFunction("get-exam-results", {
               action: "exams",
               page: this.page,
-              page_size: this.pageSize,
-              search: this.search
+              page_size: this.pageSize
             }, { authToken: AuthManager.getToken() });
 
             this.renderTable(data.exams || []);
@@ -1934,12 +1884,12 @@
           const tbody = document.getElementById("exams-table-body");
           UIManager.clear(tbody);
           if (exams.length === 0) {
-            tbody.appendChild(UIManager.el("tr", {}, UIManager.el("td", { colSpan: "8", className: "empty-state", text: "لا توجد اختبارات مطابقة." })));
+            tbody.appendChild(UIManager.el("tr", {}, UIManager.el("td", { colSpan: "3", className: "empty-state", text: "لا توجد اختبارات حاليًا." })));
             return;
           }
 
           exams.forEach((ex) => {
-            const actions = UIManager.el("div", { style: "display:flex; gap:0.35rem; flex-wrap:wrap;" });
+            const actions = UIManager.el("div", { style: "display:flex; gap:0.4rem; flex-wrap:nowrap; align-items:center;" });
 
             if (ex.status === "draft" || ex.status === "closed") {
               actions.appendChild(UIManager.el("button", {
@@ -1955,16 +1905,6 @@
                 className: "btn btn-danger btn-sm",
                 text: "إغلاق",
                 onClick: () => this.closeExam(ex)
-              }));
-              actions.appendChild(UIManager.el("button", {
-                type: "button",
-                className: "btn btn-secondary btn-sm",
-                text: "نسخ الرابط",
-                onClick: () => {
-                  const link = `${location.origin}${location.pathname}?exam=${ex.id}`;
-                  navigator.clipboard?.writeText(link);
-                  UIManager.toast("تم نسخ رابط الاختبار للطالب", "success");
-                }
               }));
             }
 
@@ -2010,14 +1950,9 @@
             }));
 
             tbody.appendChild(UIManager.el("tr", {}, [
-              UIManager.el("td", { "data-label": "اسم الاختبار", text: ex.title }),
-              UIManager.el("td", { "data-label": "تاريخ الإنشاء", text: UIManager.formatDate(ex.created_at) }),
-              UIManager.el("td", { "data-label": "الأسئلة", text: String(ex.questions_count) }),
-              UIManager.el("td", { "data-label": "المصرح لهم", text: String(ex.authorized_count) }),
-              UIManager.el("td", { "data-label": "أرسلوا الإجابات", text: String(ex.submitted_count) }),
-              UIManager.el("td", { "data-label": "لم يؤدوا", text: String(ex.pending_count) }),
-              UIManager.el("td", { "data-label": "الحالة" }, UIManager.statusBadge(ex.status)),
-              UIManager.el("td", { "data-label": "الإجراءات" }, actions)
+              UIManager.el("td", { "data-label": "اسم الاختبار", style: "font-weight:600; white-space:nowrap;", text: ex.title }),
+              UIManager.el("td", { "data-label": "الحالة", style: "white-space:nowrap;" }, UIManager.statusBadge(ex.status)),
+              UIManager.el("td", { "data-label": "الإجراءات", style: "white-space:nowrap;" }, actions)
             ]));
           });
         },
@@ -2129,7 +2064,9 @@
             }, { authToken: AuthManager.getToken() });
 
             const dialog = document.getElementById("generic-dialog");
-            document.getElementById("generic-dialog-title").textContent = `معاينة أسئلة: ${ex.title}`;
+            document.getElementById("generic-dialog-title").textContent = data.has_attempts
+              ? `معاينة أسئلة: ${ex.title}`
+              : `معاينة وتعديل أسئلة: ${ex.title}`;
             const body = document.getElementById("generic-dialog-body");
             UIManager.clear(body);
 
@@ -2138,20 +2075,88 @@
                 className: "alert alert-warning",
                 text: "تنبيه: توجد محاولات مسجلة لهذا الاختبار؛ الأسئلة محمية من التعديل حفاظًا على نزاهة النتائج."
               }));
-            }
+              (data.questions || []).forEach((q) => {
+                body.appendChild(UIManager.el("div", { className: "card", style: "margin-bottom:0.75rem;" }, [
+                  UIManager.el("strong", { text: `${q.sort_order}. ${q.question_text}` }),
+                  UIManager.el("div", { style: "margin-top:0.4rem; font-size:0.88rem; color:var(--text-secondary);" }, [
+                    UIManager.el("div", { text: `A: ${q.option_a}` }),
+                    UIManager.el("div", { text: `B: ${q.option_b}` }),
+                    q.option_c ? UIManager.el("div", { text: `C: ${q.option_c}` }) : null,
+                    q.option_d ? UIManager.el("div", { text: `D: ${q.option_d}` }) : null,
+                    UIManager.el("div", { style: "margin-top:0.3rem; color:var(--success); font-weight:700;", text: `الإجابة الصحيحة: ${q.correct_answer}` })
+                  ])
+                ]));
+              });
+            } else {
+              const editors = [];
+              (data.questions || []).forEach((q) => {
+                const isTF = q.question_type === "true_false";
+                const qInput = UIManager.el("input", { type: "text", className: "form-input", value: q.question_text });
+                const aInput = UIManager.el("input", { type: "text", className: "form-input", value: q.option_a });
+                const bInput = UIManager.el("input", { type: "text", className: "form-input", value: q.option_b });
+                const cInput = isTF ? null : UIManager.el("input", { type: "text", className: "form-input", value: q.option_c || "" });
+                const dInput = isTF ? null : UIManager.el("input", { type: "text", className: "form-input", value: q.option_d || "" });
 
-            (data.questions || []).forEach((q) => {
-              body.appendChild(UIManager.el("div", { className: "card", style: "margin-bottom:0.75rem;" }, [
-                UIManager.el("strong", { text: `${q.sort_order}. ${q.question_text}` }),
-                UIManager.el("div", { style: "margin-top:0.4rem; font-size:0.88rem; color:var(--text-secondary);" }, [
-                  UIManager.el("div", { text: `A: ${q.option_a}` }),
-                  UIManager.el("div", { text: `B: ${q.option_b}` }),
-                  q.option_c ? UIManager.el("div", { text: `C: ${q.option_c}` }) : null,
-                  q.option_d ? UIManager.el("div", { text: `D: ${q.option_d}` }) : null,
-                  UIManager.el("div", { style: "margin-top:0.3rem; color:var(--success); font-weight:700;", text: `الإجابة الصحيحة: ${q.correct_answer}` })
-                ])
-              ]));
-            });
+                const corrSelect = UIManager.el("select", { className: "form-select" },
+                  (isTF ? ["A", "B"] : ["A", "B", "C", "D"]).map((opt) =>
+                    UIManager.el("option", { value: opt, text: opt, selected: q.correct_answer === opt ? "selected" : null })
+                  )
+                );
+
+                editors.push({ qInput, aInput, bInput, cInput, dInput, corrSelect });
+
+                body.appendChild(UIManager.el("div", { className: "card", style: "margin-bottom:0.85rem;" }, [
+                  UIManager.el("strong", { style: "display:block; margin-bottom:0.5rem;", text: `السؤال ${q.sort_order} (${isTF ? "صح / خطأ" : "اختيار من متعدد"})` }),
+                  UIManager.el("div", { className: "form-group" }, [
+                    UIManager.el("label", { className: "form-label", text: "نص السؤال" }),
+                    qInput
+                  ]),
+                  UIManager.el("div", { style: "display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:0.5rem;" }, [
+                    UIManager.el("div", { className: "form-group" }, [UIManager.el("label", { className: "form-label", text: "الاختيار A" }), aInput]),
+                    UIManager.el("div", { className: "form-group" }, [UIManager.el("label", { className: "form-label", text: "الاختيار B" }), bInput]),
+                    cInput ? UIManager.el("div", { className: "form-group" }, [UIManager.el("label", { className: "form-label", text: "الاختيار C" }), cInput]) : null,
+                    dInput ? UIManager.el("div", { className: "form-group" }, [UIManager.el("label", { className: "form-label", text: "الاختيار D" }), dInput]) : null
+                  ]),
+                  UIManager.el("div", { className: "form-group", style: "margin-bottom:0;" }, [
+                    UIManager.el("label", { className: "form-label", text: "الإجابة الصحيحة" }),
+                    corrSelect
+                  ])
+                ]));
+              });
+
+              const saveBtn = UIManager.el("button", {
+                type: "button",
+                className: "btn btn-primary",
+                style: "width:100%; margin-top:0.25rem;",
+                text: "حفظ تعديلات الأسئلة",
+                onClick: async () => {
+                  saveBtn.disabled = true;
+                  saveBtn.textContent = "جاري الحفظ...";
+                  try {
+                    const updatedQuestions = editors.map((ed) => ({
+                      question_text: ed.qInput.value.trim(),
+                      option_a: ed.aInput.value.trim(),
+                      option_b: ed.bInput.value.trim(),
+                      option_c: ed.cInput ? ed.cInput.value.trim() : null,
+                      option_d: ed.dInput ? ed.dInput.value.trim() : null,
+                      correct_answer: ed.corrSelect.value
+                    }));
+                    await SupabaseClient.callFunction("update-exam", {
+                      action: "update_questions",
+                      exam_id: ex.id,
+                      questions: updatedQuestions
+                    }, { authToken: AuthManager.getToken() });
+                    dialog.close();
+                    UIManager.toast("تم حفظ تعديلات الأسئلة بنجاح", "success");
+                  } catch (err) {
+                    UIManager.toast(err.message, "error");
+                    saveBtn.disabled = false;
+                    saveBtn.textContent = "حفظ تعديلات الأسئلة";
+                  }
+                }
+              });
+              body.appendChild(saveBtn);
+            }
 
             dialog.showModal();
           } catch (err) {
@@ -2754,8 +2759,8 @@
          --------------------------------------------------------- */
       const AppRouter = {
         mode: "student",
-        currentTab: "dashboard",
-        VALID_TABS: ["dashboard", "exams", "create-exam", "students", "results", "settings"],
+        currentTab: "exams",
+        VALID_TABS: ["exams", "create-exam", "students", "results", "settings"],
 
         init() {
           document.getElementById("go-admin-link").addEventListener("click", (e) => {
@@ -2802,8 +2807,6 @@
               document.getElementById("admin-sidebar").classList.remove("open");
             });
           });
-
-          document.getElementById("refresh-dashboard-btn").addEventListener("click", () => AdminDashboard.load());
 
           document.getElementById("close-generic-dialog-btn").addEventListener("click", () => document.getElementById("generic-dialog").close());
           document.getElementById("ok-generic-dialog-btn").addEventListener("click", () => document.getElementById("generic-dialog").close());
@@ -2870,7 +2873,7 @@
           const raw = (location.hash || "").replace(/^#\/?/, "");
           if (raw.startsWith("admin")) {
             const parts = raw.split("/");
-            const tab = this.VALID_TABS.includes(parts[1]) ? parts[1] : "dashboard";
+            const tab = this.VALID_TABS.includes(parts[1]) ? parts[1] : "exams";
             const subId = parts[2] && ValidationManager.isUuid(parts[2]) ? parts[2] : "";
 
             if (AuthManager.getToken()) {
@@ -2942,17 +2945,18 @@
           this.syncHash();
         },
 
-        showAdminApp(tab = this.currentTab || "dashboard") {
+        showAdminApp(tab = this.currentTab || "exams") {
           this.mode = "admin";
           document.getElementById("view-student").classList.add("hidden");
           document.getElementById("view-admin-login").classList.add("hidden");
           document.getElementById("view-admin-app").classList.remove("hidden");
+          AdminDashboard.load();
           ExamManager.loadList();
           this.switchAdminTab(tab);
         },
 
         switchAdminTab(tabName) {
-          this.currentTab = this.VALID_TABS.includes(tabName) ? tabName : "dashboard";
+          this.currentTab = this.VALID_TABS.includes(tabName) ? tabName : "exams";
           document.querySelectorAll(".admin-tab").forEach((el) => el.classList.add("hidden"));
           document.getElementById(`tab-${this.currentTab}`)?.classList.remove("hidden");
           document.querySelectorAll(".nav-item[data-tab]").forEach((btn) => {
@@ -2960,7 +2964,6 @@
           });
 
           this.syncHash();
-          if (this.currentTab === "dashboard") AdminDashboard.load();
           if (this.currentTab === "exams") ExamManager.loadList();
           if (this.currentTab === "students") StudentManager.load();
           if (this.currentTab === "results") ResultsManager.load();
