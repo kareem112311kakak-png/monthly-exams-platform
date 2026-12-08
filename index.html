@@ -205,6 +205,53 @@
       box-shadow: 0 0 0 3px var(--primary-soft);
     }
 
+    /* Floating Label Inputs (RTL) */
+    .floating-field {
+      position: relative;
+      margin-bottom: 1.2rem;
+    }
+
+    .floating-field .form-input {
+      min-height: 50px;
+      padding: 0.8rem 0.95rem;
+    }
+
+    .floating-field .form-input::placeholder {
+      color: transparent;
+      transition: color 150ms ease;
+    }
+
+    .floating-field .form-input:focus::placeholder {
+      color: var(--text-muted);
+    }
+
+    .floating-label {
+      position: absolute;
+      inset-inline-start: 0.85rem;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 0.94rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background-color: var(--bg-surface);
+      padding-inline: 0.35rem;
+      pointer-events: none;
+      transition: top 180ms ease, transform 180ms ease, font-size 180ms ease, color 180ms ease;
+      transform-origin: right center;
+    }
+
+    .floating-field .form-input:focus + .floating-label,
+    .floating-field .form-input:not(:placeholder-shown) + .floating-label {
+      top: 0;
+      transform: translateY(-50%);
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .floating-field .form-input:focus + .floating-label {
+      color: var(--primary);
+    }
+
     /* Alerts & Badges */
     .alert {
       display: flex;
@@ -858,13 +905,13 @@
       <div id="admin-login-alert" class="alert alert-danger hidden" role="alert"></div>
 
       <form id="admin-login-form">
-        <div class="form-group">
-          <label class="form-label" for="admin-username">اسم المستخدم</label>
-          <input type="text" id="admin-username" class="form-input" autocomplete="username" placeholder="admin" required />
+        <div class="floating-field">
+          <input type="text" id="admin-username" class="form-input" autocomplete="username" placeholder="اكتب اسم المستخدم" required />
+          <label class="floating-label" for="admin-username">اسم المستخدم</label>
         </div>
-        <div class="form-group">
-          <label class="form-label" for="admin-password">كلمة المرور</label>
-          <input type="password" id="admin-password" class="form-input" autocomplete="current-password" required />
+        <div class="floating-field">
+          <input type="password" id="admin-password" class="form-input" autocomplete="current-password" placeholder="اكتب كلمة المرور" required />
+          <label class="floating-label" for="admin-password">كلمة المرور</label>
         </div>
         <button type="submit" id="admin-login-btn" class="btn btn-primary" style="width: 100%;">
           تسجيل الدخول
