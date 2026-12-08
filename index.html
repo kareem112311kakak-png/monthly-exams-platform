@@ -696,6 +696,9 @@
             id="student-national-id"
             class="form-input"
             inputmode="numeric"
+            minlength="10"
+            maxlength="10"
+            pattern="[0-9]{10}"
             autocomplete="off"
             placeholder="أدخل رقم الهوية المكون من 10 أرقام"
             required
@@ -1111,7 +1114,18 @@
       <div class="dialog-body">
         <div class="form-group">
           <label class="form-label" for="manual-student-nid">رقم الهوية</label>
-          <input type="text" id="manual-student-nid" class="form-input" inputmode="numeric" required autofocus />
+          <input
+            type="text"
+            id="manual-student-nid"
+            class="form-input"
+            inputmode="numeric"
+            minlength="10"
+            maxlength="10"
+            pattern="[0-9]{10}"
+            placeholder="10 أرقام فقط"
+            required
+            autofocus
+          />
         </div>
         <div class="form-group">
           <label class="form-label" for="manual-student-name">اسم الطالب</label>
@@ -1182,13 +1196,17 @@
         validateNationalId(nid) {
           const clean = this.normalizeNationalId(nid);
           if (!clean) return "الرجاء إدخال رقم الهوية.";
-          if (this.settings.national_id_digits_only && !/^\d+$/.test(clean)) {
-            return "رقم الهوية يجب أن يحتوي على أرقام فقط.";
-          }
-          if (clean.length !== Number(this.settings.national_id_length)) {
-            return `رقم الهوية يجب أن يتكون من ${this.settings.national_id_length} خانات.`;
+          if (!/^\d{10}$/.test(clean)) {
+            return "رقم الهوية يجب أن يتكون من 10 أرقام فقط.";
           }
           return null;
+        },
+        bindDigitsOnly10(inputEl) {
+          if (!inputEl) return;
+          inputEl.addEventListener("input", () => {
+            const digits = inputEl.value.replace(/\D/g, "").slice(0, 10);
+            if (inputEl.value !== digits) inputEl.value = digits;
+          });
         },
         isUuid(val) {
           return typeof val === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(val.trim());
@@ -2645,6 +2663,8 @@
           ResultsManager.init();
           ExamSessionManager.init();
           ExamSubmissionManager.init();
+          ValidationManager.bindDigitsOnly10(document.getElementById("student-national-id"));
+          ValidationManager.bindDigitsOnly10(document.getElementById("manual-student-nid"));
           this.loadInitialSettings();
 
           if (location.hash === "#admin") {
