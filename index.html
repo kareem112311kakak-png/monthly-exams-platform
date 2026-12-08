@@ -911,13 +911,25 @@
 
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem;">
             <div class="form-group">
-              <label class="form-label" for="questions-excel-input">ملف Excel للأسئلة (10 أسئلة بالضبط) *</label>
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap;">
+                <label class="form-label" for="questions-excel-input">ملف Excel للأسئلة (10 أسئلة بالضبط) *</label>
+                <button type="button" id="download-questions-template-btn" class="btn btn-secondary btn-sm">
+                  <i data-lucide="download"></i>
+                  <span>تحميل نموذج الأسئلة</span>
+                </button>
+              </div>
               <input type="file" id="questions-excel-input" class="form-input" accept=".xlsx,.xls" required />
               <small style="color: var(--text-muted);">الأعمدة: question, option_a, option_b, option_c, option_d, correct_answer</small>
             </div>
 
             <div class="form-group">
-              <label class="form-label" for="students-excel-input">ملف Excel للطلاب (اختياري الآن)</label>
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap;">
+                <label class="form-label" for="students-excel-input">ملف Excel للطلاب (اختياري الآن)</label>
+                <button type="button" id="download-students-template-btn" class="btn btn-secondary btn-sm">
+                  <i data-lucide="download"></i>
+                  <span>تحميل نموذج الطلاب</span>
+                </button>
+              </div>
               <input type="file" id="students-excel-input" class="form-input" accept=".xlsx,.xls" />
               <small style="color: var(--text-muted);">الأعمدة: national_id, student_name</small>
             </div>
@@ -1529,6 +1541,41 @@
 
           const safeName = exam.title.replace(/[\\/:*?"<>|]/g, "_");
           window.XLSX.writeFile(wb, `نتائج_${safeName}.xlsx`);
+        },
+        downloadQuestionsTemplate() {
+          if (!window.XLSX) throw new Error("مكتبة SheetJS غير محملة.");
+          const rows = [
+            ["question", "option_a", "option_b", "option_c", "option_d", "correct_answer"],
+            ["ما المقصود بالتخطيط الاستراتيجي في الإدارة الحديثة؟", "تحديد الأهداف بعيدة المدى ووسائل تحقيقها", "تنفيذ المهام اليومية الروتينية فقط", "مراقبة الحضور والانصراف", "إعداد كشوف الرواتب الشهرية", "A"],
+            ["أي من العناصر التالية يُعد من وظائف الإدارة الأساسية؟", "التخطيط والتنظيم والتوجيه والرقابة", "التسويق والإعلان فقط", "الشحن والتخليص الجمركي", "الصيانة الكهربائية", "A"],
+            ["تهدف الرقابة الإدارية إلى التأكد من سير العمل وفق الخطط الموضوعة.", "صح", "خطأ", "", "", "A"],
+            ["ما هي الوحدة الأساسية لقياس سرعة المعالج في الحاسب الآلي؟", "الجيجابايت", "الجيجاهيرتز", "البيكسل", "الواط", "B"],
+            ["يُعد بروتوكول HTTPS غير مشفر ولا يصلح للمنصات التعليمية.", "صح", "خطأ", "", "", "B"],
+            ["أي من قواعد البيانات التالية تُصنف ضمن قواعد البيانات العلائقية؟", "MongoDB", "Redis", "PostgreSQL", "Memcached", "C"],
+            ["ما المقصود بالنسخ الاحتياطي التزايدي (Incremental Backup)؟", "نسخ جميع الملفات في كل مرة", "نسخ الملفات التي تغيرت منذ آخر نسخ احتياطي", "حذف الملفات القديمة تلقائيًا", "نقل النظام إلى خادم آخر", "B"],
+            ["التواصل الفعّال داخل بيئة العمل يقلل من الأخطاء التشغيلية.", "صح", "خطأ", "", "", "A"],
+            ["أي مما يلي يُعد من مهارات إدارة الوقت؟", "تأجيل المهام المهمة", "تحديد الأولويات وجدولة المهام", "العمل دون أهداف محددة", "تجاهل المواعيد النهائية", "B"],
+            ["ما الهدف الرئيسي من تحليل المخاطر في المشاريع؟", "زيادة تكلفة المشروع", "توقع المشكلات المحتملة ووضع خطط للتعامل معها", "إلغاء مرحلة الاختبار", "تقليل عدد الموظفين", "B"]
+          ];
+          const wb = window.XLSX.utils.book_new();
+          const ws = window.XLSX.utils.aoa_to_sheet(rows);
+          ws["!cols"] = [{ wch: 52 }, { wch: 36 }, { wch: 36 }, { wch: 30 }, { wch: 30 }, { wch: 16 }];
+          window.XLSX.utils.book_append_sheet(wb, ws, "الأسئلة");
+          window.XLSX.writeFile(wb, "exam-template.xlsx");
+        },
+        downloadStudentsTemplate() {
+          if (!window.XLSX) throw new Error("مكتبة SheetJS غير محملة.");
+          const rows = [
+            ["national_id", "student_name"],
+            [{ t: "s", v: "1000000001" }, "أحمد محمد العتيبي"],
+            [{ t: "s", v: "1000000002" }, "سارة عبدالله القحطاني"],
+            [{ t: "s", v: "0123456789" }, "خالد فهد الدوسري"]
+          ];
+          const wb = window.XLSX.utils.book_new();
+          const ws = window.XLSX.utils.aoa_to_sheet(rows);
+          ws["!cols"] = [{ wch: 18 }, { wch: 32 }];
+          window.XLSX.utils.book_append_sheet(wb, ws, "الطلاب");
+          window.XLSX.writeFile(wb, "students-template.xlsx");
         }
       };
 
@@ -1588,6 +1635,20 @@
           });
           document.getElementById("goto-create-exam-btn").addEventListener("click", () => {
             AppRouter.switchAdminTab("create-exam");
+          });
+          document.getElementById("download-questions-template-btn").addEventListener("click", () => {
+            try {
+              ExcelExportManager.downloadQuestionsTemplate();
+            } catch (err) {
+              UIManager.toast(err.message, "error");
+            }
+          });
+          document.getElementById("download-students-template-btn").addEventListener("click", () => {
+            try {
+              ExcelExportManager.downloadStudentsTemplate();
+            } catch (err) {
+              UIManager.toast(err.message, "error");
+            }
           });
 
           // Create Exam File Inputs
