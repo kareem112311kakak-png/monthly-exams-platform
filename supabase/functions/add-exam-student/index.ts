@@ -103,7 +103,7 @@ Deno.serve(async (req: Request) => {
       const otherTitle = (otherLinks[0].exams as { title?: string } | null)?.title || "اختبار آخر";
       throw new HttpError(
         "STUDENT_ALREADY_IN_OTHER_EXAM",
-        `لا يمكن إضافة الطالب لأنه مسجل بالفعل في اختبار آخر: "${otherTitle}" (لا يُسمح بوجود الطالب في أكثر من اختبار)`,
+        `لا يمكن إضافة الطالب لأنه مسجل بالفعل في اختبار آخر: "${otherTitle}"`,
         409,
       );
     }

@@ -123,7 +123,7 @@ Deno.serve(async (req: Request) => {
           const extra = list.length > 5 ? `\n• وعدد ${list.length - 5} طلاب آخرين مسجلين في اختبارات أخرى.` : "";
           throw new HttpError(
             "STUDENT_ALREADY_IN_OTHER_EXAM",
-            `لا يمكن إنشاء الاختبار: يوجد ${list.length} طالب مسجل بالفعل في اختبار آخر (لا يُسمح بوجود الطالب في أكثر من اختبار):\n${preview}${extra}`,
+            `لا يمكن إنشاء الاختبار: يوجد ${list.length} طالب مسجل بالفعل في اختبار آخر:\n${preview}${extra}`,
             409,
           );
         }
