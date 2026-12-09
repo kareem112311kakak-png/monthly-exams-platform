@@ -478,6 +478,25 @@
       color: var(--info);
     }
 
+    .alert-wa-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      margin-top: 0.45rem;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      background-color: #16a34a;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 0.85rem;
+      text-decoration: none;
+      transition: filter var(--transition);
+    }
+
+    .alert-wa-link:hover {
+      filter: brightness(0.92);
+    }
+
     .badge {
       display: inline-flex;
       align-items: center;
@@ -3419,7 +3438,31 @@
               this.saveActiveSession(data, nid);
               this.activateExamSession(data, nid);
             } catch (err) {
-              UIManager.showAlert(alertEl, err.message, "danger");
+              if (err.code === "NOT_AUTHORIZED") {
+                UIManager.clear(alertEl);
+                alertEl.className = "alert alert-danger";
+                alertEl.style.justifyContent = "center";
+                alertEl.style.textAlign = "center";
+                alertEl.appendChild(UIManager.el("div", {}, [
+                  UIManager.el("div", { text: err.message }),
+                  UIManager.el("div", { style: "margin-top: 0.25rem;" }, [
+                    UIManager.el("a", {
+                      href: "https://wa.me/966504669243",
+                      target: "_blank",
+                      rel: "noopener noreferrer",
+                      className: "alert-wa-link"
+                    }, [
+                      UIManager.el("span", { text: "تواصل واتساب:" }),
+                      UIManager.el("span", { dir: "ltr", text: "+966 50 466 9243" })
+                    ])
+                  ])
+                ]));
+                alertEl.classList.remove("hidden");
+              } else {
+                alertEl.style.justifyContent = "";
+                alertEl.style.textAlign = "";
+                UIManager.showAlert(alertEl, err.message, "danger");
+              }
               alertEl.scrollIntoView({ behavior: "smooth", block: "center" });
             } finally {
               btn.lastChild.textContent = "دخول الاختبار";
