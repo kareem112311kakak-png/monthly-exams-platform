@@ -1384,21 +1384,6 @@
             <option value="">جميع الاختبارات</option>
           </select>
           <input type="search" id="results-search-input" class="form-input" style="min-width: 220px; flex: 1;" placeholder="ابحث عن طالب بالاسم أو رقم الهوية..." />
-          <select id="results-status-filter" class="form-select" style="width: 190px;">
-            <option value="all">جميع الحالات</option>
-            <option value="completed">مكتمل</option>
-            <option value="pending">لم يؤد الاختبار</option>
-          </select>
-        </div>
-
-        <div class="stats-grid hidden" id="results-stats-grid">
-          <div class="stat-card"><span class="stat-label">المصرح لهم</span><strong class="stat-value" id="res-authorized">-</strong></div>
-          <div class="stat-card"><span class="stat-label">المكتملون</span><strong class="stat-value" id="res-completed" style="color: var(--success);">-</strong></div>
-          <div class="stat-card"><span class="stat-label">لم يؤدوا الاختبار</span><strong class="stat-value" id="res-pending" style="color: var(--warning);">-</strong></div>
-          <div class="stat-card"><span class="stat-label">نسبة المشاركة</span><strong class="stat-value" id="res-rate">-</strong></div>
-          <div class="stat-card"><span class="stat-label">متوسط الدرجات</span><strong class="stat-value" id="res-avg">-</strong></div>
-          <div class="stat-card"><span class="stat-label">أعلى درجة</span><strong class="stat-value" id="res-max">-</strong></div>
-          <div class="stat-card"><span class="stat-label">أقل درجة</span><strong class="stat-value" id="res-min">-</strong></div>
         </div>
 
         <div class="table-wrapper" tabindex="0" role="region" aria-label="جدول النتائج">
@@ -2979,7 +2964,6 @@
         page: 1,
         pageSize: 25,
         search: "",
-        statusFilter: "all",
 
         init() {
           document.getElementById("results-exam-select").addEventListener("change", (e) => {
@@ -2996,11 +2980,6 @@
             this.search = e.target.value.trim();
             debouncedResultsSearch();
           });
-          document.getElementById("results-status-filter").addEventListener("change", (e) => {
-            this.statusFilter = e.target.value;
-            this.page = 1;
-            this.load();
-          });
           document.getElementById("export-results-btn").addEventListener("click", () => this.exportExcel());
         },
 
@@ -3010,7 +2989,6 @@
           this._abortCtrl = new AbortController();
           const { signal } = this._abortCtrl;
 
-          const statsGrid = document.getElementById("results-stats-grid");
           const exportBtn = document.getElementById("export-results-btn");
           const tbody = document.getElementById("results-table-body");
           UIManager.clear(tbody);
@@ -3022,19 +3000,16 @@
             const token = AuthManager.getToken();
             const offset = (this.page - 1) * this.pageSize;
             const targetExamId = this.examId || null;
-            const cacheKey = `rest:results:${targetExamId || "all"}:${this.page}:${this.pageSize}:${this.search}:${this.statusFilter}`;
+            const cacheKey = `rest:results:completed:${targetExamId || "all"}:${this.page}:${this.pageSize}:${this.search}`;
 
             const data = await SupabaseClient.callCached(cacheKey, async () => {
-              const [stats, rpcRows] = await Promise.all([
-                SupabaseClient.rpc("fn_get_all_results_stats", { p_exam_id: targetExamId }, { authToken: token, signal }),
-                SupabaseClient.rpc("fn_get_all_results_rows", {
-                  p_exam_id: targetExamId,
-                  p_search: this.search,
-                  p_status_filter: this.statusFilter,
-                  p_limit: this.pageSize,
-                  p_offset: offset
-                }, { authToken: token, signal })
-              ]);
+              const rpcRows = await SupabaseClient.rpc("fn_get_all_results_rows", {
+                p_exam_id: targetExamId,
+                p_search: this.search,
+                p_status_filter: "completed",
+                p_limit: this.pageSize,
+                p_offset: offset
+              }, { authToken: token, signal });
               const total = rpcRows?.length ? Number(rpcRows[0].total_count ?? 0) : 0;
               const rows = (rpcRows || []).map((r) => ({
                 exam_id: r.exam_id,
@@ -3042,57 +3017,40 @@
                 student_id: r.student_id,
                 national_id: r.national_id,
                 full_name: r.full_name,
-                completed: Boolean(r.completed),
-                status_label: r.completed ? "مكتمل" : "لم يؤد الاختبار",
-                score: r.completed ? r.score : null,
-                submitted_at: r.completed ? r.submitted_at : null,
+                completed: true,
+                status_label: "مكتمل",
+                score: r.score,
+                submitted_at: r.submitted_at,
                 added_at: r.added_at
               }));
-              return { stats, rows, server_filtered: true, pagination: { page: this.page, page_size: this.pageSize, total } };
+              return { rows, pagination: { page: this.page, page_size: this.pageSize, total } };
             }, { cacheTtlMs: 20000, forceRefresh });
 
-            const s = data.stats || {};
-            statsGrid.classList.remove("hidden");
-            document.getElementById("res-authorized").textContent = s.authorized_count ?? 0;
-            document.getElementById("res-completed").textContent = s.completed_count ?? 0;
-            document.getElementById("res-pending").textContent = s.pending_count ?? 0;
-            document.getElementById("res-rate").textContent = `${s.participation_rate ?? 0}%`;
-            document.getElementById("res-avg").textContent = s.average_score ?? 0;
-            document.getElementById("res-max").textContent = s.highest_score ?? 0;
-            document.getElementById("res-min").textContent = s.lowest_score ?? 0;
-
             UIManager.clear(tbody);
-            let rows = data.rows || [];
-            if (this.statusFilter !== "all" && !data.server_filtered) {
-              rows = rows.filter((r) => (this.statusFilter === "completed" ? r.completed : !r.completed));
-            }
+            const rows = data.rows || [];
             if (rows.length === 0) {
-              tbody.appendChild(UIManager.el("tr", {}, UIManager.el("td", { colSpan: "7", className: "empty-state", text: "لا توجد نتائج مطابقة." })));
+              tbody.appendChild(UIManager.el("tr", {}, UIManager.el("td", { colSpan: "7", className: "empty-state", text: "لا توجد نتائج مسجلة بعد." })));
             } else {
               const frag = document.createDocumentFragment();
               rows.forEach((r) => {
                 const actionCell = UIManager.el("td", { "data-label": "إجراءات" });
-                if (r.completed) {
-                  actionCell.appendChild(UIManager.el("button", {
-                    type: "button",
-                    className: "btn btn-soft-danger btn-sm",
-                    text: "حذف المحاولة / إعادة",
-                    onClick: () => this.resetAttempt(r)
-                  }));
-                } else {
-                  actionCell.textContent = "—";
-                }
+                actionCell.appendChild(UIManager.el("button", {
+                  type: "button",
+                  className: "btn btn-soft-danger btn-sm",
+                  text: "حذف المحاولة / إعادة",
+                  onClick: () => this.resetAttempt(r)
+                }));
 
                 frag.appendChild(UIManager.el("tr", {}, [
                   UIManager.el("td", { "data-label": "رقم الهوية", text: r.national_id }),
                   UIManager.el("td", { "data-label": "اسم الطالب", text: r.full_name }),
                   UIManager.el("td", { "data-label": "اسم الاختبار", text: r.exam_title }),
-                  UIManager.el("td", { "data-label": "الدرجة من 10", text: r.completed ? `${r.score} / 10` : "—" }),
+                  UIManager.el("td", { "data-label": "الدرجة من 10", text: `${r.score} / 10` }),
                   UIManager.el("td", { "data-label": "حالة الاختبار" }, UIManager.el("span", {
-                    className: `badge ${r.completed ? "badge-published" : "badge-draft"}`,
+                    className: "badge badge-published",
                     text: r.status_label
                   })),
-                  UIManager.el("td", { "data-label": "تاريخ الإرسال", text: r.completed ? UIManager.formatDate(r.submitted_at) : "—" }),
+                  UIManager.el("td", { "data-label": "تاريخ الإرسال", text: UIManager.formatDate(r.submitted_at) }),
                   actionCell
                 ]));
               });
@@ -3170,7 +3128,7 @@
                 const batch = await SupabaseClient.rpc("fn_get_all_results_rows", {
                   p_exam_id: null,
                   p_search: this.search,
-                  p_status_filter: this.statusFilter,
+                  p_status_filter: "completed",
                   p_limit: chunk,
                   p_offset: offset
                 }, { authToken: token });
