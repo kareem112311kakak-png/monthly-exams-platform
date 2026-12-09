@@ -508,6 +508,39 @@
       display: flex;
       flex-direction: column;
       gap: 0.35rem;
+      position: sticky;
+      top: 0;
+      height: 100dvh;
+      overflow-y: auto;
+    }
+
+    .sidebar-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      padding: 0.4rem 0.5rem 0.85rem;
+      margin-bottom: 0.35rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .sidebar-logo {
+      width: 40px;
+      height: 40px;
+      object-fit: contain;
+      border-radius: var(--radius-sm);
+      flex-shrink: 0;
+    }
+
+    .sidebar-brand-title {
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.3;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 0.5rem;
     }
 
     .nav-item {
@@ -565,6 +598,8 @@
       }
       .sidebar {
         display: none;
+        position: static;
+        height: auto;
         border-inline-end: none;
         border-bottom: 1px solid var(--border-color);
       }
@@ -1348,6 +1383,10 @@
        ========================================================= -->
   <div id="view-admin-app" class="admin-shell hidden">
     <aside id="admin-sidebar" class="sidebar" aria-label="القائمة الرئيسية">
+      <div class="sidebar-brand">
+        <img src="Logo.webp" alt="شعار المعهد" class="sidebar-logo" />
+        <span class="sidebar-brand-title">اختبارك عن بُعد</span>
+      </div>
       <button type="button" class="nav-item active" data-tab="exams">
         <i data-lucide="clipboard-list"></i>
         <span>إدارة الاختبارات</span>
@@ -1360,11 +1399,13 @@
         <i data-lucide="bar-chart-3"></i>
         <span>النتائج والتقارير</span>
       </button>
-      <div class="nav-divider"></div>
-      <button type="button" class="nav-item" id="admin-logout-btn" style="color: var(--danger);">
-        <i data-lucide="log-out"></i>
-        <span>تسجيل الخروج</span>
-      </button>
+      <div class="sidebar-footer">
+        <div class="nav-divider"></div>
+        <button type="button" class="nav-item" id="admin-logout-btn" style="color: var(--danger);">
+          <i data-lucide="log-out"></i>
+          <span>تسجيل الخروج</span>
+        </button>
+      </div>
     </aside>
 
     <main class="main-content">
