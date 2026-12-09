@@ -29,41 +29,42 @@ Deno.serve(async (req: Request) => {
 
     const supabase = getServiceClient();
 
-    // 1. Validate national ID format against platform settings
-    const { data: settingsRow } = await supabase
-      .from("platform_settings")
-      .select("national_id_length, national_id_digits_only")
-      .eq("id", 1)
-      .single();
+    // 1-3. Fetch platform settings, student record, and explicit exam (if any) in parallel
+    const [settingsRes, studentRes, explicitExamRes] = await Promise.all([
+      supabase
+        .from("platform_settings")
+        .select("national_id_length, national_id_digits_only")
+        .eq("id", 1)
+        .single(),
+      supabase
+        .from("students")
+        .select("id, full_name")
+        .eq("national_id", nationalId)
+        .maybeSingle(),
+      explicitExamId
+        ? supabase
+            .from("exams")
+            .select("id, title, status")
+            .eq("id", explicitExamId)
+            .maybeSingle()
+        : Promise.resolve({ data: null, error: null }),
+    ]);
 
     const idErr = validateNationalIdFormat(
       nationalId,
-      settingsRow ?? { national_id_length: 10, national_id_digits_only: true },
+      settingsRes.data ?? { national_id_length: 10, national_id_digits_only: true },
     );
     if (idErr) {
       throw new HttpError("INVALID_NATIONAL_ID", idErr, 400);
     }
 
-    // 2. If explicit exam_id was provided via URL, verify it is published first
     if (explicitExamId) {
-      const { data: exam, error: examErr } = await supabase
-        .from("exams")
-        .select("id, title, status")
-        .eq("id", explicitExamId)
-        .maybeSingle();
-
-      if (examErr || !exam || exam.status !== "published") {
+      if (explicitExamRes.error || !explicitExamRes.data || explicitExamRes.data.status !== "published") {
         throw new HttpError("EXAM_NOT_OPEN", "الاختبار غير متاح حاليًا.", 403);
       }
     }
 
-    // 3. Look up student by national_id
-    const { data: student } = await supabase
-      .from("students")
-      .select("id, full_name")
-      .eq("national_id", nationalId)
-      .maybeSingle();
-
+    const student = studentRes.data;
     if (!student) {
       console.info(`[get-exam-access] denied unknown_id=${maskNationalId(nationalId)}`);
       throw new HttpError(

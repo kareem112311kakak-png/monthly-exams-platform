@@ -6,15 +6,18 @@
   <meta name="description" content="منصة الاختبارات الشهرية عن بُعد - المعهد السعودي المتخصص العالي للتدريب" />
   <title>منصة الاختبارات الشهرية | المعهد السعودي المتخصص العالي للتدريب</title>
 
+  <!-- Preconnect to Supabase API & CDN origins -->
+  <link rel="preconnect" href="https://usvhlrihggbyzhhytjgv.supabase.co" crossorigin />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="dns-prefetch" href="https://cdn.sheetjs.com" />
+
   <!-- Fonts: IBM Plex Sans Arabic -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
-  <!-- CDN Dependencies: SheetJS, Lucide Icons, Supabase JS -->
-  <script defer src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-  <script defer src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
+  <!-- CDN Dependencies: Lucide Icons loaded async (non-blocking); SheetJS lazy-loaded on demand -->
+  <script async src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js" onload="window.__onLucideReady&&window.__onLucideReady()"></script>
 
   <style>
     :root {
@@ -53,31 +56,44 @@
 
     *, *::before, *::after {
       box-sizing: border-box;
+    }
+
+    html, body, .table-wrapper, .dialog-body {
       scrollbar-width: none;
       -ms-overflow-style: none;
     }
 
-    *::-webkit-scrollbar {
+    html::-webkit-scrollbar,
+    body::-webkit-scrollbar,
+    .table-wrapper::-webkit-scrollbar,
+    .dialog-body::-webkit-scrollbar {
       display: none;
     }
 
     html {
       font-size: 16px;
-      scroll-behavior: smooth;
     }
 
     body {
       margin: 0;
       font-family: "IBM Plex Sans Arabic", system-ui, -apple-system, sans-serif;
       background-color: var(--bg-page);
-      background-image:
-        radial-gradient(circle at 12% 15%, rgba(15, 118, 110, 0.07), transparent 42%),
-        radial-gradient(circle at 88% 85%, rgba(2, 132, 199, 0.06), transparent 42%);
-      background-attachment: fixed;
       color: var(--text-primary);
       line-height: 1.65;
       min-height: 100dvh;
       overflow-x: hidden;
+      position: relative;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background-image:
+        radial-gradient(circle at 12% 15%, rgba(15, 118, 110, 0.07), transparent 42%),
+        radial-gradient(circle at 88% 85%, rgba(2, 132, 199, 0.06), transparent 42%);
     }
 
     .hidden {
@@ -626,8 +642,35 @@
 
     .exam-title-cell {
       display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.35rem;
+    }
+
+    .exam-title-row {
+      display: flex;
       align-items: center;
       gap: 0.65rem;
+      flex-wrap: wrap;
+    }
+
+    .exam-meta-row {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .exam-meta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
       white-space: nowrap;
     }
 
@@ -783,8 +826,7 @@
       position: sticky;
       top: 12px;
       z-index: 20;
-      background: rgba(255, 255, 255, 0.92);
-      backdrop-filter: blur(8px);
+      background: rgba(255, 255, 255, 0.97);
       border: 1px solid var(--border-color);
       border-radius: var(--radius-md);
       padding: 0.9rem 1.15rem;
@@ -805,6 +847,8 @@
       margin-bottom: 1rem;
       box-shadow: var(--shadow-sm);
       transition: border-color var(--transition);
+      content-visibility: auto;
+      contain-intrinsic-size: auto 12rem;
     }
 
     .question-card.answered {
@@ -1329,7 +1373,7 @@
       <section id="tab-results" class="admin-tab hidden">
         <div class="toolbar">
           <h2 style="margin: 0; font-size: 1.3rem;">النتائج والتقارير</h2>
-          <button type="button" id="export-results-btn" class="btn btn-primary btn-sm" disabled>
+          <button type="button" id="export-results-btn" class="btn btn-primary btn-sm">
             <i data-lucide="download"></i>
             <span>تصدير النتائج Excel</span>
           </button>
@@ -1337,7 +1381,7 @@
 
         <div class="filter-bar">
           <select id="results-exam-select" class="form-select" style="min-width: 220px; flex: 1;">
-            <option value="">اختر الاختبار...</option>
+            <option value="">جميع الاختبارات</option>
           </select>
           <input type="search" id="results-search-input" class="form-input" style="min-width: 220px; flex: 1;" placeholder="ابحث عن طالب بالاسم أو رقم الهوية..." />
           <select id="results-status-filter" class="form-select" style="width: 190px;">
@@ -1367,6 +1411,7 @@
                 <th>الدرجة من 10</th>
                 <th>حالة الاختبار</th>
                 <th>تاريخ الإرسال</th>
+                <th>إجراءات</th>
               </tr>
             </thead>
             <tbody id="results-table-body"></tbody>
@@ -1597,28 +1642,84 @@
           const [label, cls] = map[status] || [status, "badge-draft"];
           return this.el("span", { className: `badge ${cls}`, text: label });
         },
-        refreshIcons() {
+        refreshIcons(root = document) {
           if (window.lucide && typeof window.lucide.createIcons === "function") {
-            window.lucide.createIcons();
+            try {
+              window.lucide.createIcons(root && root !== document ? { root } : undefined);
+            } catch {
+              window.lucide.createIcons();
+            }
           }
+        },
+        debounce(fn, waitMs = 280) {
+          let timer = null;
+          return (...args) => {
+            clearTimeout(timer);
+            timer = setTimeout(() => fn(...args), waitMs);
+          };
         }
       };
 
+      let _xlsxLoadPromise = null;
+      function loadXlsxLibrary() {
+        if (window.XLSX) return Promise.resolve(window.XLSX);
+        if (_xlsxLoadPromise) return _xlsxLoadPromise;
+        _xlsxLoadPromise = new Promise((resolve, reject) => {
+          const script = document.createElement("script");
+          script.src = "https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js";
+          script.async = true;
+          script.onload = () => (window.XLSX ? resolve(window.XLSX) : reject(new Error("تعذر تهيئة مكتبة Excel.")));
+          script.onerror = () => {
+            _xlsxLoadPromise = null;
+            reject(new Error("تعذر تحميل مكتبة Excel. تحقق من اتصال الإنترنت."));
+          };
+          document.head.appendChild(script);
+        });
+        return _xlsxLoadPromise;
+      }
+
       /* ---------------------------------------------------------
-         3. SupabaseClient (Edge Function Gateway with Timeouts)
+         3. SupabaseClient (Edge Function Gateway with Cache & Timeouts)
          --------------------------------------------------------- */
       const SupabaseClient = {
+        _cache: new Map(),
+        _inflight: new Map(),
         getConfig() {
           return window.__PLATFORM_CONFIG__ || { SUPABASE_URL: "", SUPABASE_ANON_KEY: "" };
         },
-        async callFunction(name, payload = {}, { authToken = null, timeoutMs = 20000 } = {}) {
+        invalidateCache(prefix = "") {
+          if (!prefix) {
+            this._cache.clear();
+            return;
+          }
+          for (const key of this._cache.keys()) {
+            if (key.startsWith(prefix)) this._cache.delete(key);
+          }
+        },
+        async callFunction(name, payload = {}, { authToken = null, timeoutMs = 20000, signal = null, cacheTtlMs = 0, forceRefresh = false } = {}) {
           const cfg = this.getConfig();
           if (!cfg.SUPABASE_URL) {
             throw new Error("لم يتم ضبط رابط Supabase في الإعدادات.");
           }
+
+          const cacheKey = cacheTtlMs > 0 ? `${name}:${JSON.stringify(payload)}` : null;
+          if (cacheKey && !forceRefresh) {
+            const cached = this._cache.get(cacheKey);
+            if (cached && Date.now() - cached.ts < cacheTtlMs) {
+              return cached.data;
+            }
+            const pending = this._inflight.get(cacheKey);
+            if (pending) return pending;
+          }
+
           const url = `${cfg.SUPABASE_URL.replace(/\/+$/, "")}/functions/v1/${name}`;
           const controller = new AbortController();
           const timer = setTimeout(() => controller.abort(), timeoutMs);
+          const onExternalAbort = () => controller.abort();
+          if (signal) {
+            if (signal.aborted) controller.abort();
+            else signal.addEventListener("abort", onExternalAbort, { once: true });
+          }
 
           const headers = {
             "Content-Type": "application/json"
@@ -1632,24 +1733,106 @@
             headers["Authorization"] = `Bearer ${cfg.SUPABASE_ANON_KEY}`;
           }
 
+          const execPromise = (async () => {
+            try {
+              const res = await fetch(url, {
+                method: "POST",
+                headers,
+                body: JSON.stringify(payload),
+                signal: controller.signal
+              });
+              const json = await res.json().catch(() => null);
+              if (!res.ok || !json?.ok) {
+                const errMsg = json?.error?.message || `فشل الطلب (${res.status})`;
+                const err = new Error(errMsg);
+                err.code = json?.error?.code || "HTTP_ERROR";
+                err.status = res.status;
+                throw err;
+              }
+              if (cacheKey) {
+                this._cache.set(cacheKey, { data: json.data, ts: Date.now() });
+              }
+              return json.data;
+            } catch (err) {
+              if (err.name === "AbortError") {
+                if (signal?.aborted) {
+                  const abortErr = new Error("تم إلغاء الطلب.");
+                  abortErr.code = "ABORTED";
+                  throw abortErr;
+                }
+                const timeoutErr = new Error("انتهت مهلة الاتصال بالخادم، يرجى المحاولة مرة أخرى.");
+                timeoutErr.code = "TIMEOUT";
+                throw timeoutErr;
+              }
+              if (err instanceof TypeError) {
+                const netErr = new Error("تعذر الاتصال بالخادم. تحقق من اتصال الإنترنت.");
+                netErr.code = "NETWORK_ERROR";
+                throw netErr;
+              }
+              throw err;
+            } finally {
+              clearTimeout(timer);
+              if (signal) signal.removeEventListener("abort", onExternalAbort);
+              if (cacheKey) this._inflight.delete(cacheKey);
+            }
+          })();
+
+          if (cacheKey) {
+            this._inflight.set(cacheKey, execPromise);
+          }
+          return execPromise;
+        },
+        async _fetchRest(path, { method = "GET", body = null, authToken = null, timeoutMs = 15000, signal = null, count = false, head = false } = {}) {
+          const cfg = this.getConfig();
+          if (!cfg.SUPABASE_URL) {
+            throw new Error("لم يتم ضبط رابط Supabase في الإعدادات.");
+          }
+          const url = `${cfg.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/${path}`;
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), timeoutMs);
+          const onExternalAbort = () => controller.abort();
+          if (signal) {
+            if (signal.aborted) controller.abort();
+            else signal.addEventListener("abort", onExternalAbort, { once: true });
+          }
+
+          const headers = {
+            apikey: cfg.SUPABASE_ANON_KEY || "",
+            Authorization: `Bearer ${authToken || cfg.SUPABASE_ANON_KEY || ""}`
+          };
+          if (method === "POST") headers["Content-Type"] = "application/json";
+          if (count) headers["Prefer"] = "count=exact";
+
           try {
             const res = await fetch(url, {
-              method: "POST",
+              method: head ? "HEAD" : method,
               headers,
-              body: JSON.stringify(payload),
+              body: body !== null ? JSON.stringify(body) : undefined,
               signal: controller.signal
             });
-            const json = await res.json().catch(() => null);
-            if (!res.ok || !json?.ok) {
-              const errMsg = json?.error?.message || `فشل الطلب (${res.status})`;
-              const err = new Error(errMsg);
-              err.code = json?.error?.code || "HTTP_ERROR";
+            if (!res.ok) {
+              const errJson = await res.json().catch(() => null);
+              const err = new Error(errJson?.message || `فشل الطلب (${res.status})`);
               err.status = res.status;
+              err.code = res.status === 401 ? "UNAUTHORIZED" : "REST_ERROR";
               throw err;
             }
-            return json.data;
+            let total = null;
+            if (count) {
+              const cr = res.headers.get("content-range") || "";
+              const m = cr.match(/\/(\d+)$/);
+              if (m) total = Number(m[1]);
+            }
+            if (head) return { data: null, total };
+            const data = await res.json();
+            return { data, total };
           } catch (err) {
             if (err.name === "AbortError") {
+              if (signal?.aborted) {
+                const abortErr = new Error("تم إلغاء الطلب.");
+                abortErr.code = "ABORTED";
+                throw abortErr;
+              }
               const timeoutErr = new Error("انتهت مهلة الاتصال بالخادم، يرجى المحاولة مرة أخرى.");
               timeoutErr.code = "TIMEOUT";
               throw timeoutErr;
@@ -1662,7 +1845,36 @@
             throw err;
           } finally {
             clearTimeout(timer);
+            if (signal) signal.removeEventListener("abort", onExternalAbort);
           }
+        },
+        restGet(path, opts = {}) {
+          return this._fetchRest(path, { ...opts, method: "GET" });
+        },
+        async rpc(fnName, params = {}, opts = {}) {
+          const { data } = await this._fetchRest(`rpc/${fnName}`, { ...opts, method: "POST", body: params });
+          return data;
+        },
+        async callCached(cacheKey, fetcher, { cacheTtlMs = 25000, forceRefresh = false } = {}) {
+          if (!forceRefresh) {
+            const cached = this._cache.get(cacheKey);
+            if (cached && Date.now() - cached.ts < cacheTtlMs) {
+              return cached.data;
+            }
+            const pending = this._inflight.get(cacheKey);
+            if (pending) return pending;
+          }
+          const p = (async () => {
+            try {
+              const data = await fetcher();
+              this._cache.set(cacheKey, { data, ts: Date.now() });
+              return data;
+            } finally {
+              this._inflight.delete(cacheKey);
+            }
+          })();
+          this._inflight.set(cacheKey, p);
+          return p;
         },
         async fetchPublicPublishedExams() {
           const cfg = this.getConfig();
@@ -1678,18 +1890,35 @@
           return res.json();
         },
         async fetchPublicSettings() {
+          const CACHE_KEY = "si_public_settings_v1";
           const cfg = this.getConfig();
           if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) return null;
           const url = `${cfg.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/platform_settings?select=*&id=eq.1`;
-          const res = await fetch(url, {
-            headers: {
-              apikey: cfg.SUPABASE_ANON_KEY,
-              Authorization: `Bearer ${cfg.SUPABASE_ANON_KEY}`
+          try {
+            const res = await fetch(url, {
+              headers: {
+                apikey: cfg.SUPABASE_ANON_KEY,
+                Authorization: `Bearer ${cfg.SUPABASE_ANON_KEY}`
+              }
+            });
+            if (!res.ok) return null;
+            const rows = await res.json();
+            const row = rows[0] || null;
+            if (row) {
+              try { sessionStorage.setItem(CACHE_KEY, JSON.stringify(row)); } catch {}
             }
-          });
-          if (!res.ok) return null;
-          const rows = await res.json();
-          return rows[0] || null;
+            return row;
+          } catch {
+            return null;
+          }
+        },
+        getCachedPublicSettings() {
+          try {
+            const raw = sessionStorage.getItem("si_public_settings_v1");
+            return raw ? JSON.parse(raw) : null;
+          } catch {
+            return null;
+          }
         }
       };
 
@@ -1730,15 +1959,15 @@
          5. ExcelImportManager (SheetJS)
          --------------------------------------------------------- */
       const ExcelImportManager = {
-        ensureXlsx() {
-          if (!window.XLSX) throw new Error("مكتبة SheetJS غير محملة بعد.");
+        async ensureXlsx() {
+          return loadXlsxLibrary();
         },
         async parseQuestionsFile(file) {
-          this.ensureXlsx();
+          const XLSX = await this.ensureXlsx();
           const buf = await file.arrayBuffer();
-          const wb = window.XLSX.read(buf, { type: "array" });
+          const wb = XLSX.read(buf, { type: "array" });
           const sheet = wb.Sheets[wb.SheetNames[0]];
-          const rows = window.XLSX.utils.sheet_to_json(sheet, { defval: "", raw: false });
+          const rows = XLSX.utils.sheet_to_json(sheet, { defval: "", raw: false });
 
           if (rows.length !== 10) {
             throw new Error(`يجب أن يحتوي ملف الأسئلة على 10 أسئلة بالضبط (الحالي: ${rows.length}).`);
@@ -1779,11 +2008,11 @@
           });
         },
         async parseStudentsFile(file) {
-          this.ensureXlsx();
+          const XLSX = await this.ensureXlsx();
           const buf = await file.arrayBuffer();
-          const wb = window.XLSX.read(buf, { type: "array" });
+          const wb = XLSX.read(buf, { type: "array" });
           const sheet = wb.Sheets[wb.SheetNames[0]];
-          const rows = window.XLSX.utils.sheet_to_json(sheet, { defval: "", raw: false });
+          const rows = XLSX.utils.sheet_to_json(sheet, { defval: "", raw: false });
 
           const accepted = [];
           const rejected = [];
@@ -1818,22 +2047,30 @@
          6. ExcelExportManager (SheetJS Multi-Sheet Export)
          --------------------------------------------------------- */
       const ExcelExportManager = {
-        exportExamResults(exam, stats, rows) {
-          if (!window.XLSX) throw new Error("مكتبة SheetJS غير محملة.");
+        async exportExamResults(exam, stats, rows, includeExamCol = false) {
+          const XLSX = await loadXlsxLibrary();
 
           // Sheet 1: Student Results (blank score for non-attenders, NEVER 0)
+          const headers = includeExamCol
+            ? ["رقم الهوية", "اسم الطالب", "اسم الاختبار", "الدرجة", "حالة الاختبار", "تاريخ الإرسال"]
+            : ["رقم الهوية", "اسم الطالب", "الدرجة", "حالة الاختبار", "تاريخ الإرسال"];
           const sheet1Data = [
-            ["رقم الهوية", "اسم الطالب", "الدرجة", "حالة الاختبار", "تاريخ الإرسال"],
-            ...rows.map((r) => [
-              { t: "s", v: String(r.national_id) },
-              r.full_name,
-              r.score === null || r.score === undefined ? "" : Number(r.score),
-              r.status_label,
-              r.submitted_at ? UIManager.formatDate(r.submitted_at) : ""
-            ])
+            headers,
+            ...rows.map((r) => {
+              const base = [{ t: "s", v: String(r.national_id) }, r.full_name];
+              if (includeExamCol) base.push(r.exam_title || "");
+              base.push(
+                r.score === null || r.score === undefined ? "" : Number(r.score),
+                r.status_label,
+                r.submitted_at ? UIManager.formatDate(r.submitted_at) : ""
+              );
+              return base;
+            })
           ];
-          const ws1 = window.XLSX.utils.aoa_to_sheet(sheet1Data);
-          ws1["!cols"] = [{ wch: 18 }, { wch: 30 }, { wch: 12 }, { wch: 20 }, { wch: 24 }];
+          const ws1 = XLSX.utils.aoa_to_sheet(sheet1Data);
+          ws1["!cols"] = includeExamCol
+            ? [{ wch: 18 }, { wch: 30 }, { wch: 28 }, { wch: 12 }, { wch: 20 }, { wch: 24 }]
+            : [{ wch: 18 }, { wch: 30 }, { wch: 12 }, { wch: 20 }, { wch: 24 }];
 
           // Sheet 2: Summary Statistics
           const sheet2Data = [
@@ -1847,18 +2084,18 @@
             ["أعلى درجة", Number(stats.highest_score ?? 0)],
             ["أقل درجة", Number(stats.lowest_score ?? 0)]
           ];
-          const ws2 = window.XLSX.utils.aoa_to_sheet(sheet2Data);
+          const ws2 = XLSX.utils.aoa_to_sheet(sheet2Data);
           ws2["!cols"] = [{ wch: 32 }, { wch: 28 }];
 
-          const wb = window.XLSX.utils.book_new();
-          window.XLSX.utils.book_append_sheet(wb, ws1, "النتائج");
-          window.XLSX.utils.book_append_sheet(wb, ws2, "الإحصائيات");
+          const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, ws1, "النتائج");
+          XLSX.utils.book_append_sheet(wb, ws2, "الإحصائيات");
 
           const safeName = exam.title.replace(/[\\/:*?"<>|]/g, "_");
-          window.XLSX.writeFile(wb, `نتائج_${safeName}.xlsx`);
+          XLSX.writeFile(wb, `نتائج_${safeName}.xlsx`);
         },
-        downloadQuestionsTemplate() {
-          if (!window.XLSX) throw new Error("مكتبة SheetJS غير محملة.");
+        async downloadQuestionsTemplate() {
+          const XLSX = await loadXlsxLibrary();
           const rows = [
             ["question", "option_a", "option_b", "option_c", "option_d", "correct_answer"],
             ["ما المقصود بالتخطيط الاستراتيجي في الإدارة الحديثة؟", "تحديد الأهداف بعيدة المدى ووسائل تحقيقها", "تنفيذ المهام اليومية الروتينية فقط", "مراقبة الحضور والانصراف", "إعداد كشوف الرواتب الشهرية", "A"],
@@ -1872,25 +2109,25 @@
             ["أي مما يلي يُعد من مهارات إدارة الوقت؟", "تأجيل المهام المهمة", "تحديد الأولويات وجدولة المهام", "العمل دون أهداف محددة", "تجاهل المواعيد النهائية", "B"],
             ["ما الهدف الرئيسي من تحليل المخاطر في المشاريع؟", "زيادة تكلفة المشروع", "توقع المشكلات المحتملة ووضع خطط للتعامل معها", "إلغاء مرحلة الاختبار", "تقليل عدد الموظفين", "B"]
           ];
-          const wb = window.XLSX.utils.book_new();
-          const ws = window.XLSX.utils.aoa_to_sheet(rows);
+          const wb = XLSX.utils.book_new();
+          const ws = XLSX.utils.aoa_to_sheet(rows);
           ws["!cols"] = [{ wch: 52 }, { wch: 36 }, { wch: 36 }, { wch: 30 }, { wch: 30 }, { wch: 16 }];
-          window.XLSX.utils.book_append_sheet(wb, ws, "الأسئلة");
-          window.XLSX.writeFile(wb, "exam-template.xlsx");
+          XLSX.utils.book_append_sheet(wb, ws, "الأسئلة");
+          XLSX.writeFile(wb, "exam-template.xlsx");
         },
-        downloadStudentsTemplate() {
-          if (!window.XLSX) throw new Error("مكتبة SheetJS غير محملة.");
+        async downloadStudentsTemplate() {
+          const XLSX = await loadXlsxLibrary();
           const rows = [
             ["national_id", "student_name"],
             [{ t: "s", v: "1000000001" }, "أحمد محمد العتيبي"],
             [{ t: "s", v: "1000000002" }, "سارة عبدالله القحطاني"],
             [{ t: "s", v: "0123456789" }, "خالد فهد الدوسري"]
           ];
-          const wb = window.XLSX.utils.book_new();
-          const ws = window.XLSX.utils.aoa_to_sheet(rows);
+          const wb = XLSX.utils.book_new();
+          const ws = XLSX.utils.aoa_to_sheet(rows);
           ws["!cols"] = [{ wch: 18 }, { wch: 32 }];
-          window.XLSX.utils.book_append_sheet(wb, ws, "الطلاب");
-          window.XLSX.writeFile(wb, "students-template.xlsx");
+          XLSX.utils.book_append_sheet(wb, ws, "الطلاب");
+          XLSX.writeFile(wb, "students-template.xlsx");
         }
       };
 
@@ -1929,16 +2166,16 @@
           document.getElementById("goto-create-exam-btn").addEventListener("click", () => {
             AppRouter.switchAdminTab("create-exam");
           });
-          document.getElementById("download-questions-template-btn").addEventListener("click", () => {
+          document.getElementById("download-questions-template-btn").addEventListener("click", async () => {
             try {
-              ExcelExportManager.downloadQuestionsTemplate();
+              await ExcelExportManager.downloadQuestionsTemplate();
             } catch (err) {
               UIManager.toast(err.message, "error");
             }
           });
-          document.getElementById("download-students-template-btn").addEventListener("click", () => {
+          document.getElementById("download-students-template-btn").addEventListener("click", async () => {
             try {
-              ExcelExportManager.downloadStudentsTemplate();
+              await ExcelExportManager.downloadStudentsTemplate();
             } catch (err) {
               UIManager.toast(err.message, "error");
             }
@@ -2063,6 +2300,7 @@
               students: this.parsedStudents || []
             }, { authToken: AuthManager.getToken() });
 
+            SupabaseClient.invalidateCache();
             UIManager.toast("تم إنشاء الاختبار بنجاح", "success");
             document.getElementById("create-exam-form").reset();
             document.getElementById("questions-file-label").textContent = "اضغط لاختيار ملف الأسئلة (.xlsx)";
@@ -2080,30 +2318,69 @@
           }
         },
 
-        async loadList() {
+        _loadedOnce: false,
+        async ensureExamsLoaded() {
+          if (this._loadedOnce) return;
+          await this.loadList();
+        },
+        async loadList(forceRefresh = false) {
           const tbody = document.getElementById("exams-table-body");
-          UIManager.clear(tbody);
-          tbody.appendChild(UIManager.el("tr", {}, UIManager.el("td", { colSpan: "2", text: "جاري التحميل..." })));
+          if (!this._loadedOnce || forceRefresh) {
+            UIManager.clear(tbody);
+            tbody.appendChild(UIManager.el("tr", {}, UIManager.el("td", { colSpan: "2", text: "جاري التحميل..." })));
+          }
 
           try {
-            const data = await SupabaseClient.callFunction("get-exam-results", {
-              action: "exams",
-              page: this.page,
-              page_size: this.pageSize
-            }, { authToken: AuthManager.getToken() });
+            const token = AuthManager.getToken();
+            const offset = (this.page - 1) * this.pageSize;
+            const cacheKey = `rest:exams:${this.page}:${this.pageSize}`;
 
+            const data = await SupabaseClient.callCached(cacheKey, async () => {
+              const { data: exams, total } = await SupabaseClient.restGet(
+                `exams?select=id,title,status,created_at,published_at,closed_at&order=created_at.desc&offset=${offset}&limit=${this.pageSize}`,
+                { authToken: token, count: true }
+              );
+              const examIds = (exams || []).map((e) => e.id);
+              const countsMap = {};
+              if (examIds.length > 0) {
+                const counts = await SupabaseClient.rpc("fn_get_exam_counts", { p_exam_ids: examIds }, { authToken: token });
+                for (const c of counts || []) {
+                  countsMap[c.exam_id] = c;
+                }
+              }
+              const enriched = (exams || []).map((e) => {
+                const c = countsMap[e.id] || {};
+                const q = Number(c.questions_count ?? 0);
+                const auth = Number(c.authorized_count ?? 0);
+                const sub = Number(c.submitted_count ?? 0);
+                return {
+                  ...e,
+                  questions_count: q,
+                  authorized_count: auth,
+                  submitted_count: sub,
+                  pending_count: Math.max(0, auth - sub)
+                };
+              });
+              return {
+                exams: enriched,
+                pagination: { page: this.page, page_size: this.pageSize, total: total ?? enriched.length }
+              };
+            }, { cacheTtlMs: 30000, forceRefresh });
+
+            this._loadedOnce = true;
             this.renderTable(data.exams || []);
             this.renderPagination(data.pagination);
             this.populateExamSelects(data.exams || []);
-            UIManager.refreshIcons();
+            UIManager.refreshIcons(tbody);
           } catch (err) {
+            if (err.status === 401) { AuthManager.logout(); return; }
             UIManager.toast(err.message, "error");
           }
         },
 
         populateExamSelects(exams) {
           const selects = [
-            { el: document.getElementById("results-exam-select"), emptyLabel: "اختر الاختبار..." },
+            { el: document.getElementById("results-exam-select"), emptyLabel: "جميع الاختبارات" },
             { el: document.getElementById("manual-student-exam"), emptyLabel: "اختر الاختبار..." },
             { el: document.getElementById("modal-import-exam"), emptyLabel: "السجل العام للطلاب فقط" }
           ];
@@ -2133,6 +2410,7 @@
               UIManager.el("span", { text: label })
             ]);
 
+          const frag = document.createDocumentFragment();
           exams.forEach((ex) => {
             const actions = UIManager.el("div", { className: "exam-actions-cell" });
 
@@ -2158,16 +2436,34 @@
             actions.appendChild(iconBtn("btn-secondary", "pencil", "تعديل الاسم", () => this.renameExam(ex)));
             actions.appendChild(iconBtn("btn-soft-danger", "trash-2", "حذف", () => this.deleteExam(ex)));
 
+            const metaItems = [
+              UIManager.el("span", { className: "exam-meta-pill", text: `الأسئلة: ${ex.questions_count ?? 10}` }),
+              UIManager.el("span", { className: "exam-meta-pill", text: `المصرح لهم: ${ex.authorized_count ?? 0}` }),
+              UIManager.el("span", { className: "exam-meta-pill", text: `المكتملون: ${ex.submitted_count ?? 0}` }),
+              UIManager.el("span", { className: "exam-meta-pill", text: `المتبقي: ${ex.pending_count ?? 0}` }),
+              UIManager.el("span", { className: "exam-meta-pill", text: `الإنشاء: ${UIManager.formatDate(ex.created_at)}` })
+            ];
+            if (ex.published_at) {
+              metaItems.push(UIManager.el("span", { className: "exam-meta-pill", text: `الفتح: ${UIManager.formatDate(ex.published_at)}` }));
+            }
+            if (ex.closed_at) {
+              metaItems.push(UIManager.el("span", { className: "exam-meta-pill", text: `الإغلاق: ${UIManager.formatDate(ex.closed_at)}` }));
+            }
+
             const titleAndStatus = UIManager.el("div", { className: "exam-title-cell" }, [
-              UIManager.el("span", { style: "font-weight:700; color:var(--text-primary);", text: ex.title }),
-              UIManager.statusBadge(ex.status)
+              UIManager.el("div", { className: "exam-title-row" }, [
+                UIManager.el("span", { style: "font-weight:700; color:var(--text-primary);", text: ex.title }),
+                UIManager.statusBadge(ex.status)
+              ]),
+              UIManager.el("div", { className: "exam-meta-row" }, metaItems)
             ]);
 
-            tbody.appendChild(UIManager.el("tr", {}, [
+            frag.appendChild(UIManager.el("tr", {}, [
               UIManager.el("td", { "data-label": "الاختبار" }, titleAndStatus),
               UIManager.el("td", { "data-label": "الإجراءات" }, actions)
             ]));
           });
+          tbody.appendChild(frag);
         },
 
         renderPagination(pag) {
@@ -2200,8 +2496,9 @@
           if (!ok) return;
           try {
             await SupabaseClient.callFunction("publish-exam", { exam_id: ex.id }, { authToken: AuthManager.getToken() });
+            SupabaseClient.invalidateCache();
             UIManager.toast("تم فتح الاختبار بنجاح", "success");
-            this.loadList();
+            this.loadList(true);
           } catch (err) {
             UIManager.toast(err.message, "error");
           }
@@ -2212,8 +2509,9 @@
           if (!ok) return;
           try {
             await SupabaseClient.callFunction("close-exam", { exam_id: ex.id }, { authToken: AuthManager.getToken() });
+            SupabaseClient.invalidateCache();
             UIManager.toast("تم إغلاق الاختبار", "success");
-            this.loadList();
+            this.loadList(true);
           } catch (err) {
             UIManager.toast(err.message, "error");
           }
@@ -2229,8 +2527,9 @@
           if (!ok) return;
           try {
             await SupabaseClient.callFunction("update-exam", { action: "delete", exam_id: ex.id }, { authToken: AuthManager.getToken() });
+            SupabaseClient.invalidateCache();
             UIManager.toast("تم حذف الاختبار بنجاح", "success");
-            this.loadList();
+            this.loadList(true);
             AdminDashboard.load();
           } catch (err) {
             UIManager.toast(err.message, "error");
@@ -2253,9 +2552,10 @@
               if (title.length < 2) return UIManager.toast("الاسم قصير جدًا", "error");
               try {
                 await SupabaseClient.callFunction("update-exam", { action: "rename", exam_id: ex.id, title }, { authToken: AuthManager.getToken() });
+                SupabaseClient.invalidateCache();
                 dialog.close();
                 UIManager.toast("تم تحديث اسم الاختبار", "success");
-                this.loadList();
+                this.loadList(true);
               } catch (err) {
                 UIManager.toast(err.message, "error");
               }
@@ -2271,10 +2571,18 @@
 
         async previewQuestions(ex) {
           try {
-            const data = await SupabaseClient.callFunction("get-exam-results", {
-              action: "questions_preview",
-              exam_id: ex.id
-            }, { authToken: AuthManager.getToken() });
+            const token = AuthManager.getToken();
+            const [{ data: questions }, { total: attemptTotal }] = await Promise.all([
+              SupabaseClient.restGet(
+                `exam_questions?select=*&exam_id=eq.${ex.id}&order=sort_order.asc`,
+                { authToken: token }
+              ),
+              SupabaseClient.restGet(
+                `exam_attempts?select=id&exam_id=eq.${ex.id}&limit=1`,
+                { authToken: token, count: true, head: true }
+              )
+            ]);
+            const data = { questions: questions || [], has_attempts: (attemptTotal ?? 0) > 0 };
 
             const dialog = document.getElementById("generic-dialog");
             document.getElementById("generic-dialog-title").textContent = `معاينة وتعديل أسئلة: ${ex.title}`;
@@ -2347,6 +2655,7 @@
                       exam_id: ex.id,
                       questions: updatedQuestions
                     }, { authToken: AuthManager.getToken() });
+                    SupabaseClient.invalidateCache();
                     dialog.close();
                     UIManager.toast("تم حفظ تعديلات الأسئلة بنجاح", "success");
                   } catch (err) {
@@ -2386,10 +2695,13 @@
             AppRouter.syncHash();
             this.load();
           });
+          const debouncedStudentSearch = UIManager.debounce(() => {
+            this.page = 1;
+            this.load(true);
+          }, 280);
           document.getElementById("students-search-input").addEventListener("input", (e) => {
             this.search = e.target.value.trim();
-            this.page = 1;
-            this.load();
+            debouncedStudentSearch();
           });
           document.getElementById("students-status-filter").addEventListener("change", (e) => {
             this.statusFilter = e.target.value;
@@ -2427,9 +2739,10 @@
                 national_id: nid,
                 full_name: fullName
               }, { authToken: AuthManager.getToken() });
+              SupabaseClient.invalidateCache();
               addDlg.close();
               UIManager.toast("تمت إضافة الطالب بنجاح", "success");
-              this.load();
+              this.load(true);
             } catch (apiErr) {
               UIManager.toast(apiErr.message, "error");
             }
@@ -2473,16 +2786,22 @@
                 exam_id: targetExamId,
                 students: this.importBatch
               }, { authToken: AuthManager.getToken(), timeoutMs: 45000 });
+              SupabaseClient.invalidateCache();
               impDlg.close();
               UIManager.toast(`تم استيراد ${res.accepted_count} طالب بنجاح`, "success");
-              this.load();
+              this.load(true);
             } catch (err) {
               UIManager.toast(err.message, "error");
             }
           });
         },
 
-        async load() {
+        _abortCtrl: null,
+        async load(forceRefresh = false) {
+          if (this._abortCtrl) this._abortCtrl.abort();
+          this._abortCtrl = new AbortController();
+          const { signal } = this._abortCtrl;
+
           const badge = document.getElementById("students-exam-badge");
           const showAllBtn = document.getElementById("students-show-all-btn");
           const statusSel = document.getElementById("students-status-filter");
@@ -2495,16 +2814,53 @@
           tbody.appendChild(UIManager.el("tr", {}, UIManager.el("td", { colSpan: "5", text: "جاري التحميل..." })));
 
           try {
-            const payload = this.examId
-              ? { action: "exam_details", exam_id: this.examId, page: this.page, page_size: this.pageSize, search: this.search }
-              : { action: "students", page: this.page, page_size: this.pageSize, search: this.search };
+            const token = AuthManager.getToken();
+            const offset = (this.page - 1) * this.pageSize;
+            const cacheKey = `rest:students:${this.examId}:${this.page}:${this.pageSize}:${this.search}:${this.statusFilter}`;
 
-            const data = await SupabaseClient.callFunction("get-exam-results", payload, { authToken: AuthManager.getToken() });
+            const data = await SupabaseClient.callCached(cacheKey, async () => {
+              if (this.examId) {
+                const [examRes, rpcRows] = await Promise.all([
+                  SupabaseClient.restGet(
+                    `exams?select=id,title,status&id=eq.${this.examId}`,
+                    { authToken: token, signal }
+                  ),
+                  SupabaseClient.rpc("fn_get_exam_details_rows", {
+                    p_exam_id: this.examId,
+                    p_search: this.search,
+                    p_status_filter: this.statusFilter,
+                    p_limit: this.pageSize,
+                    p_offset: offset
+                  }, { authToken: token, signal })
+                ]);
+                const exam = examRes.data?.[0] || null;
+                const total = rpcRows?.length ? Number(rpcRows[0].total_count ?? 0) : 0;
+                const rows = (rpcRows || []).map((r) => ({
+                  student_id: r.student_id,
+                  national_id: r.national_id,
+                  full_name: r.full_name,
+                  completed: Boolean(r.completed),
+                  status_label: r.completed ? "مكتمل" : "لم يؤد الاختبار",
+                  added_at: r.added_at
+                }));
+                return { exam, rows, server_filtered: true, pagination: { page: this.page, page_size: this.pageSize, total } };
+              } else {
+                const safeSearch = this.search.replace(/[*(),]/g, " ").trim();
+                const searchQuery = safeSearch
+                  ? `&or=(${encodeURIComponent(`national_id.ilike.*${safeSearch}*,full_name.ilike.*${safeSearch}*`)})`
+                  : "";
+                const { data: students, total } = await SupabaseClient.restGet(
+                  `students?select=id,national_id,full_name,created_at&order=created_at.desc&offset=${offset}&limit=${this.pageSize}${searchQuery}`,
+                  { authToken: token, signal, count: true }
+                );
+                return { students: students || [], pagination: { page: this.page, page_size: this.pageSize, total: total ?? 0 } };
+              }
+            }, { cacheTtlMs: 20000, forceRefresh });
             if (this.examId && data.exam?.title) {
               badge.textContent = data.exam.title;
             }
             let list = this.examId ? (data.rows || []) : (data.students || []);
-            if (this.examId && this.statusFilter !== "all") {
+            if (this.examId && this.statusFilter !== "all" && !data.server_filtered) {
               list = list.filter((st) => (this.statusFilter === "completed" ? st.completed : !st.completed));
             }
 
@@ -2512,6 +2868,7 @@
             if (list.length === 0) {
               tbody.appendChild(UIManager.el("tr", {}, UIManager.el("td", { colSpan: "5", className: "empty-state", text: "لا توجد سجلات طلاب." })));
             } else {
+              const frag = document.createDocumentFragment();
               list.forEach((st) => {
                 const actionCell = UIManager.el("td", { "data-label": "إجراءات" });
                 if (this.examId) {
@@ -2523,13 +2880,18 @@
                       onClick: () => this.removeFromExam(st)
                     }));
                   } else {
-                    actionCell.textContent = "أتم الاختبار";
+                    actionCell.appendChild(UIManager.el("button", {
+                      type: "button",
+                      className: "btn btn-soft-danger btn-sm",
+                      text: "حذف المحاولة / إعادة",
+                      onClick: () => this.resetAttempt(st)
+                    }));
                   }
                 } else {
                   actionCell.textContent = "مسجل بالمنصة";
                 }
 
-                tbody.appendChild(UIManager.el("tr", {}, [
+                frag.appendChild(UIManager.el("tr", {}, [
                   UIManager.el("td", { "data-label": "رقم الهوية", text: st.national_id }),
                   UIManager.el("td", { "data-label": "اسم الطالب", text: st.full_name }),
                   UIManager.el("td", { "data-label": "الحالة", text: this.examId ? st.status_label : "نشط" }),
@@ -2537,9 +2899,12 @@
                   actionCell
                 ]));
               });
+              tbody.appendChild(frag);
             }
             this.renderPagination(data.pagination);
           } catch (err) {
+            if (err.code === "ABORTED") return;
+            if (err.status === 401) { AuthManager.logout(); return; }
             UIManager.toast(err.message, "error");
           }
         },
@@ -2576,8 +2941,30 @@
               exam_id: this.examId,
               student_id: st.student_id
             }, { authToken: AuthManager.getToken() });
+            SupabaseClient.invalidateCache();
             UIManager.toast("تمت إزالة الطالب من الاختبار", "success");
-            this.load();
+            this.load(true);
+          } catch (err) {
+            UIManager.toast(err.message, "error");
+          }
+        },
+
+        async resetAttempt(st) {
+          const ok = await UIManager.confirm(
+            "حذف محاولة الطالب",
+            `هل تريد حذف اختبار الطالب "${st.full_name}"؟ سيتم مسح إجاباته ودرجته الحالية ليتمكن من إعادة الاختبار من جديد.`,
+            "حذف وإتاحة الإعادة",
+            true
+          );
+          if (!ok) return;
+          try {
+            await SupabaseClient.rpc("fn_reset_student_attempt", {
+              p_exam_id: this.examId,
+              p_student_id: st.student_id
+            }, { authToken: AuthManager.getToken() });
+            SupabaseClient.invalidateCache();
+            UIManager.toast("تم حذف محاولة الطالب ويمكنه الآن إعادة الاختبار", "success");
+            this.load(true);
           } catch (err) {
             UIManager.toast(err.message, "error");
           }
@@ -2601,10 +2988,13 @@
             AppRouter.syncHash();
             this.load();
           });
+          const debouncedResultsSearch = UIManager.debounce(() => {
+            this.page = 1;
+            this.load(true);
+          }, 280);
           document.getElementById("results-search-input").addEventListener("input", (e) => {
             this.search = e.target.value.trim();
-            this.page = 1;
-            this.load();
+            debouncedResultsSearch();
           });
           document.getElementById("results-status-filter").addEventListener("change", (e) => {
             this.statusFilter = e.target.value;
@@ -2614,30 +3004,52 @@
           document.getElementById("export-results-btn").addEventListener("click", () => this.exportExcel());
         },
 
-        async load() {
+        _abortCtrl: null,
+        async load(forceRefresh = false) {
+          if (this._abortCtrl) this._abortCtrl.abort();
+          this._abortCtrl = new AbortController();
+          const { signal } = this._abortCtrl;
+
           const statsGrid = document.getElementById("results-stats-grid");
           const exportBtn = document.getElementById("export-results-btn");
           const tbody = document.getElementById("results-table-body");
           UIManager.clear(tbody);
 
-          if (!this.examId) {
-            statsGrid.classList.add("hidden");
-            exportBtn.disabled = true;
-            tbody.appendChild(UIManager.el("tr", {}, UIManager.el("td", { colSpan: "6", className: "empty-state", text: "اختر اختبارًا لعرض نتائجه وإحصائياته." })));
-            return;
-          }
-
           exportBtn.disabled = false;
-          tbody.appendChild(UIManager.el("tr", {}, UIManager.el("td", { colSpan: "6", text: "جاري التحميل..." })));
+          tbody.appendChild(UIManager.el("tr", {}, UIManager.el("td", { colSpan: "7", text: "جاري التحميل..." })));
 
           try {
-            const data = await SupabaseClient.callFunction("get-exam-results", {
-              action: "exam_details",
-              exam_id: this.examId,
-              page: this.page,
-              page_size: this.pageSize,
-              search: this.search
-            }, { authToken: AuthManager.getToken() });
+            const token = AuthManager.getToken();
+            const offset = (this.page - 1) * this.pageSize;
+            const targetExamId = this.examId || null;
+            const cacheKey = `rest:results:${targetExamId || "all"}:${this.page}:${this.pageSize}:${this.search}:${this.statusFilter}`;
+
+            const data = await SupabaseClient.callCached(cacheKey, async () => {
+              const [stats, rpcRows] = await Promise.all([
+                SupabaseClient.rpc("fn_get_all_results_stats", { p_exam_id: targetExamId }, { authToken: token, signal }),
+                SupabaseClient.rpc("fn_get_all_results_rows", {
+                  p_exam_id: targetExamId,
+                  p_search: this.search,
+                  p_status_filter: this.statusFilter,
+                  p_limit: this.pageSize,
+                  p_offset: offset
+                }, { authToken: token, signal })
+              ]);
+              const total = rpcRows?.length ? Number(rpcRows[0].total_count ?? 0) : 0;
+              const rows = (rpcRows || []).map((r) => ({
+                exam_id: r.exam_id,
+                exam_title: r.exam_title,
+                student_id: r.student_id,
+                national_id: r.national_id,
+                full_name: r.full_name,
+                completed: Boolean(r.completed),
+                status_label: r.completed ? "مكتمل" : "لم يؤد الاختبار",
+                score: r.completed ? r.score : null,
+                submitted_at: r.completed ? r.submitted_at : null,
+                added_at: r.added_at
+              }));
+              return { stats, rows, server_filtered: true, pagination: { page: this.page, page_size: this.pageSize, total } };
+            }, { cacheTtlMs: 20000, forceRefresh });
 
             const s = data.stats || {};
             statsGrid.classList.remove("hidden");
@@ -2651,14 +3063,27 @@
 
             UIManager.clear(tbody);
             let rows = data.rows || [];
-            if (this.statusFilter !== "all") {
+            if (this.statusFilter !== "all" && !data.server_filtered) {
               rows = rows.filter((r) => (this.statusFilter === "completed" ? r.completed : !r.completed));
             }
             if (rows.length === 0) {
-              tbody.appendChild(UIManager.el("tr", {}, UIManager.el("td", { colSpan: "6", className: "empty-state", text: "لا توجد نتائج مطابقة." })));
+              tbody.appendChild(UIManager.el("tr", {}, UIManager.el("td", { colSpan: "7", className: "empty-state", text: "لا توجد نتائج مطابقة." })));
             } else {
+              const frag = document.createDocumentFragment();
               rows.forEach((r) => {
-                tbody.appendChild(UIManager.el("tr", {}, [
+                const actionCell = UIManager.el("td", { "data-label": "إجراءات" });
+                if (r.completed) {
+                  actionCell.appendChild(UIManager.el("button", {
+                    type: "button",
+                    className: "btn btn-soft-danger btn-sm",
+                    text: "حذف المحاولة / إعادة",
+                    onClick: () => this.resetAttempt(r)
+                  }));
+                } else {
+                  actionCell.textContent = "—";
+                }
+
+                frag.appendChild(UIManager.el("tr", {}, [
                   UIManager.el("td", { "data-label": "رقم الهوية", text: r.national_id }),
                   UIManager.el("td", { "data-label": "اسم الطالب", text: r.full_name }),
                   UIManager.el("td", { "data-label": "اسم الاختبار", text: r.exam_title }),
@@ -2667,24 +3092,103 @@
                     className: `badge ${r.completed ? "badge-published" : "badge-draft"}`,
                     text: r.status_label
                   })),
-                  UIManager.el("td", { "data-label": "تاريخ الإرسال", text: r.completed ? UIManager.formatDate(r.submitted_at) : "—" })
+                  UIManager.el("td", { "data-label": "تاريخ الإرسال", text: r.completed ? UIManager.formatDate(r.submitted_at) : "—" }),
+                  actionCell
                 ]));
               });
+              tbody.appendChild(frag);
             }
+            this.renderPagination(data.pagination);
+          } catch (err) {
+            if (err.code === "ABORTED") return;
+            if (err.status === 401) { AuthManager.logout(); return; }
+            UIManager.toast(err.message, "error");
+          }
+        },
+
+        async resetAttempt(r) {
+          const ok = await UIManager.confirm(
+            "حذف محاولة الطالب",
+            `هل تريد حذف اختبار "${r.exam_title}" للطالب "${r.full_name}"؟ سيتم مسح إجاباته ودرجته الحالية ليتمكن من إعادة الاختبار من جديد.`,
+            "حذف وإتاحة الإعادة",
+            true
+          );
+          if (!ok) return;
+          try {
+            await SupabaseClient.rpc("fn_reset_student_attempt", {
+              p_exam_id: r.exam_id,
+              p_student_id: r.student_id
+            }, { authToken: AuthManager.getToken() });
+            SupabaseClient.invalidateCache();
+            UIManager.toast("تم حذف محاولة الطالب ويمكنه الآن إعادة الاختبار", "success");
+            this.load(true);
           } catch (err) {
             UIManager.toast(err.message, "error");
           }
         },
 
+        renderPagination(pag) {
+          const box = document.getElementById("results-pagination");
+          UIManager.clear(box);
+          if (!pag || pag.total <= pag.page_size) return;
+          const totalPages = Math.ceil(pag.total / pag.page_size);
+          box.appendChild(UIManager.el("span", { text: `صفحة ${pag.page} من ${totalPages} (الإجمالي: ${pag.total})` }));
+          box.appendChild(UIManager.el("div", { style: "display:flex; gap:0.5rem;" }, [
+            UIManager.el("button", {
+              type: "button",
+              className: "btn btn-secondary btn-sm",
+              text: "السابق",
+              disabled: pag.page <= 1 ? "disabled" : null,
+              onClick: () => { this.page--; this.load(); }
+            }),
+            UIManager.el("button", {
+              type: "button",
+              className: "btn btn-secondary btn-sm",
+              text: "التالي",
+              disabled: pag.page >= totalPages ? "disabled" : null,
+              onClick: () => { this.page++; this.load(); }
+            })
+          ]));
+        },
+
         async exportExcel() {
-          if (!this.examId) return;
           const btn = document.getElementById("export-results-btn");
           btn.disabled = true;
           try {
-            const data = await SupabaseClient.callFunction("export-exam-results", {
-              exam_id: this.examId
-            }, { authToken: AuthManager.getToken(), timeoutMs: 45000 });
-            ExcelExportManager.exportExamResults(data.exam, data.stats, data.rows);
+            const token = AuthManager.getToken();
+            if (this.examId) {
+              const data = await SupabaseClient.callFunction("export-exam-results", {
+                exam_id: this.examId
+              }, { authToken: token, timeoutMs: 45000 });
+              await ExcelExportManager.exportExamResults(data.exam, data.stats, data.rows, false);
+            } else {
+              const stats = await SupabaseClient.rpc("fn_get_all_results_stats", { p_exam_id: null }, { authToken: token });
+              const allRows = [];
+              let offset = 0;
+              const chunk = 1000;
+              while (true) {
+                const batch = await SupabaseClient.rpc("fn_get_all_results_rows", {
+                  p_exam_id: null,
+                  p_search: this.search,
+                  p_status_filter: this.statusFilter,
+                  p_limit: chunk,
+                  p_offset: offset
+                }, { authToken: token });
+                for (const r of batch || []) {
+                  allRows.push({
+                    national_id: r.national_id,
+                    full_name: r.full_name,
+                    exam_title: r.exam_title,
+                    score: r.completed ? r.score : null,
+                    status_label: r.completed ? "مكتمل" : "لم يؤد الاختبار",
+                    submitted_at: r.completed ? r.submitted_at : null
+                  });
+                }
+                if (!batch || batch.length < chunk) break;
+                offset += chunk;
+              }
+              await ExcelExportManager.exportExamResults({ title: "جميع_الاختبارات" }, stats, allRows, true);
+            }
             UIManager.toast("تم تصدير ملف النتائج بنجاح", "success");
           } catch (err) {
             UIManager.toast(err.message, "error");
@@ -2833,6 +3337,7 @@
         renderQuestions() {
           const container = document.getElementById("questions-container");
           UIManager.clear(container);
+          const frag = document.createDocumentFragment();
 
           this.questions.forEach((q, idx) => {
             const qNum = idx + 1;
@@ -2876,9 +3381,10 @@
             });
 
             card.appendChild(optsList);
-            container.appendChild(card);
+            frag.appendChild(card);
           });
 
+          container.appendChild(frag);
           this.updateCounter();
         },
 
@@ -3124,6 +3630,8 @@
         },
 
         async loadInitialSettings() {
+          const cached = SupabaseClient.getCachedPublicSettings();
+          if (cached) this.applySettings(cached);
           const settings = await SupabaseClient.fetchPublicSettings();
           if (settings) this.applySettings(settings);
         },
@@ -3169,15 +3677,17 @@
           document.getElementById("view-student").classList.add("hidden");
           document.getElementById("view-admin-login").classList.add("hidden");
           document.getElementById("view-admin-app").classList.remove("hidden");
-          AdminDashboard.load();
-          ExamManager.loadList();
           this.switchAdminTab(tab);
+          if (this.currentTab !== "exams") {
+            ExamManager.ensureExamsLoaded();
+          }
         },
 
         switchAdminTab(tabName) {
           this.currentTab = this.VALID_TABS.includes(tabName) ? tabName : "exams";
           document.querySelectorAll(".admin-tab").forEach((el) => el.classList.add("hidden"));
-          document.getElementById(`tab-${this.currentTab}`)?.classList.remove("hidden");
+          const activeTabEl = document.getElementById(`tab-${this.currentTab}`);
+          activeTabEl?.classList.remove("hidden");
           document.querySelectorAll(".nav-item[data-tab]").forEach((btn) => {
             btn.classList.toggle("active", btn.getAttribute("data-tab") === this.currentTab);
           });
@@ -3186,10 +3696,11 @@
           if (this.currentTab === "exams") ExamManager.loadList();
           if (this.currentTab === "students") StudentManager.load();
           if (this.currentTab === "results") ResultsManager.load();
-          UIManager.refreshIcons();
+          UIManager.refreshIcons(activeTabEl || document);
         }
       };
 
+      window.__onLucideReady = () => UIManager.refreshIcons();
       document.addEventListener("DOMContentLoaded", () => AppRouter.init());
     })();
   </script>

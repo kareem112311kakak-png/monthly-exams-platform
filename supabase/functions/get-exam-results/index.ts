@@ -9,6 +9,7 @@ interface ResultsBody {
   page?: number;
   page_size?: number;
   search?: string;
+  status_filter?: "all" | "completed" | "pending";
   include_archived?: boolean;
 }
 
@@ -60,7 +61,7 @@ Deno.serve(async (req: Request) => {
         throw new HttpError("EXAMS_FETCH_FAILED", "تعذر جلب الاختبارات", 500, exErr.message);
       }
 
-      // Fetch counts for these exams without N+1 per-row loops
+      // Fetch counts via SQL GROUP BY RPC (no 1000-row PostgREST truncation), with fallback
       const examIds = (exams ?? []).map((e) => e.id);
       const countsMap: Record<string, { questions: number; authorized: number; submitted: number }> = {};
       for (const id of examIds) {
@@ -68,15 +69,44 @@ Deno.serve(async (req: Request) => {
       }
 
       if (examIds.length > 0) {
-        const [{ data: qRows }, { data: esRows }, { data: eaRows }] = await Promise.all([
-          admin.supabase.from("exam_questions").select("exam_id").in("exam_id", examIds),
-          admin.supabase.from("exam_students").select("exam_id").in("exam_id", examIds),
-          admin.supabase.from("exam_attempts").select("exam_id").eq("status", "submitted").in("exam_id", examIds),
-        ]);
+        const { data: rpcCounts, error: rpcErr } = await admin.supabase.rpc("fn_get_exam_counts", {
+          p_exam_ids: examIds,
+        });
 
-        for (const r of qRows ?? []) if (countsMap[r.exam_id]) countsMap[r.exam_id].questions++;
-        for (const r of esRows ?? []) if (countsMap[r.exam_id]) countsMap[r.exam_id].authorized++;
-        for (const r of eaRows ?? []) if (countsMap[r.exam_id]) countsMap[r.exam_id].submitted++;
+        if (!rpcErr && Array.isArray(rpcCounts)) {
+          for (const c of rpcCounts as Array<{
+            exam_id: string;
+            questions_count: number;
+            authorized_count: number;
+            submitted_count: number;
+          }>) {
+            if (countsMap[c.exam_id]) {
+              countsMap[c.exam_id] = {
+                questions: Number(c.questions_count ?? 0),
+                authorized: Number(c.authorized_count ?? 0),
+                submitted: Number(c.submitted_count ?? 0),
+              };
+            }
+          }
+        } else {
+          const perExam = await Promise.all(
+            examIds.map(async (id) => {
+              const [{ count: qCnt }, { count: esCnt }, { count: eaCnt }] = await Promise.all([
+                admin.supabase.from("exam_questions").select("id", { count: "exact", head: true }).eq("exam_id", id),
+                admin.supabase.from("exam_students").select("id", { count: "exact", head: true }).eq("exam_id", id),
+                admin.supabase
+                  .from("exam_attempts")
+                  .select("id", { count: "exact", head: true })
+                  .eq("exam_id", id)
+                  .eq("status", "submitted"),
+              ]);
+              return { id, qCnt: qCnt ?? 0, esCnt: esCnt ?? 0, eaCnt: eaCnt ?? 0 };
+            }),
+          );
+          for (const item of perExam) {
+            countsMap[item.id] = { questions: item.qCnt, authorized: item.esCnt, submitted: item.eaCnt };
+          }
+        }
       }
 
       const enriched = (exams ?? []).map((e) => {
@@ -122,16 +152,60 @@ Deno.serve(async (req: Request) => {
 
     if (action === "exam_details") {
       const examId = requireUuid(body.exam_id, "الاختبار");
-      const [{ data: exam }, { data: stats }] = await Promise.all([
+      const statusFilter = body.status_filter === "completed" || body.status_filter === "pending"
+        ? body.status_filter
+        : "all";
+
+      const [{ data: exam }, { data: stats }, { data: rpcRows, error: rpcErr }] = await Promise.all([
         admin.supabase.from("exams").select("*").eq("id", examId).maybeSingle(),
         admin.supabase.rpc("fn_get_exam_stats", { p_exam_id: examId }),
+        admin.supabase.rpc("fn_get_exam_details_rows", {
+          p_exam_id: examId,
+          p_search: search,
+          p_status_filter: statusFilter,
+          p_limit: pageSize,
+          p_offset: offset,
+        }),
       ]);
 
       if (!exam) {
         throw new HttpError("EXAM_NOT_FOUND", "الاختبار غير موجود", 404);
       }
 
-      // Query exam_students joined with students
+      if (!rpcErr && Array.isArray(rpcRows)) {
+        const typed = rpcRows as Array<{
+          student_id: string;
+          national_id: string;
+          full_name: string;
+          completed: boolean;
+          score: number | null;
+          submitted_at: string | null;
+          added_at: string;
+          total_count: number;
+        }>;
+        const total = typed.length > 0 ? Number(typed[0].total_count ?? 0) : 0;
+        const rows = typed.map((r) => ({
+          student_id: r.student_id,
+          national_id: r.national_id,
+          full_name: r.full_name,
+          exam_title: exam.title,
+          completed: Boolean(r.completed),
+          status_label: r.completed ? "مكتمل" : "لم يؤد الاختبار",
+          score: r.completed ? r.score : null,
+          submitted_at: r.completed ? r.submitted_at : null,
+          added_at: r.added_at,
+        }));
+
+        return jsonOk({
+          exam,
+          stats,
+          rows,
+          server_filtered: true,
+          pagination: { page, page_size: pageSize, total },
+        });
+      }
+
+      // Fallback if RPC migration is not yet applied
       let esQuery = admin.supabase
         .from("exam_students")
         .select("student_id, added_at, students!inner(id, national_id, full_name)", { count: "exact" })
@@ -190,6 +264,7 @@ Deno.serve(async (req: Request) => {
         exam,
         stats,
         rows,
+        server_filtered: false,
         pagination: { page, page_size: pageSize, total: count ?? 0 },
       });
     }
