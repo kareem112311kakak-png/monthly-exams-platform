@@ -1406,10 +1406,6 @@
               <i data-lucide="user-plus"></i>
               <span>إضافة طالب يدويًا</span>
             </button>
-            <button type="button" id="open-import-students-modal-btn" class="btn btn-secondary btn-sm">
-              <i data-lucide="file-spreadsheet"></i>
-              <span>استيراد Excel</span>
-            </button>
           </div>
         </div>
 
@@ -1531,33 +1527,6 @@
       <div class="dialog-footer">
         <button type="button" class="btn btn-secondary" id="cancel-add-student-btn">إلغاء</button>
         <button type="submit" class="btn btn-primary">إضافة</button>
-      </div>
-    </form>
-  </dialog>
-
-  <!-- Import Students Modal -->
-  <dialog id="import-students-dialog" closedby="any" aria-labelledby="import-students-title">
-    <div class="dialog-header">
-      <h1 class="dialog-title" id="import-students-title">استيراد طلاب من ملف Excel</h1>
-      <button type="button" class="btn btn-ghost btn-sm" id="close-import-students-btn" aria-label="إغلاق">✕</button>
-    </div>
-    <form id="import-students-form">
-      <div class="dialog-body">
-        <div class="form-group">
-          <label class="form-label" for="modal-import-exam">ربط الطلاب باختبار (اختياري)</label>
-          <select id="modal-import-exam" class="form-select">
-            <option value="">السجل العام للطلاب فقط</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="modal-students-file">اختر ملف Excel (national_id, student_name)</label>
-          <input type="file" id="modal-students-file" class="form-input" accept=".xlsx,.xls" required />
-        </div>
-        <div id="modal-import-preview" class="alert alert-info hidden"></div>
-      </div>
-      <div class="dialog-footer">
-        <button type="button" class="btn btn-secondary" id="cancel-import-students-btn">إلغاء</button>
-        <button type="submit" id="confirm-import-students-btn" class="btn btn-primary" disabled>تأكيد الاستيراد</button>
       </div>
     </form>
   </dialog>
@@ -2489,8 +2458,7 @@
         populateExamSelects(exams) {
           const selects = [
             { el: document.getElementById("results-exam-select"), emptyLabel: "جميع الاختبارات" },
-            { el: document.getElementById("manual-student-exam"), emptyLabel: "اختر الاختبار..." },
-            { el: document.getElementById("modal-import-exam"), emptyLabel: "السجل العام للطلاب فقط" }
+            { el: document.getElementById("manual-student-exam"), emptyLabel: "اختر الاختبار..." }
           ];
           selects.forEach(({ el, emptyLabel }) => {
             if (!el) return;
@@ -2854,56 +2822,6 @@
                 this.load(true);
               } catch (apiErr) {
                 UIManager.toast(apiErr.message, "error");
-              }
-            });
-          });
-
-          const impDlg = document.getElementById("import-students-dialog");
-          document.getElementById("open-import-students-modal-btn").addEventListener("click", () => {
-            document.getElementById("import-students-form").reset();
-            const impExamSel = document.getElementById("modal-import-exam");
-            if (this.examId) impExamSel.value = this.examId;
-            document.getElementById("modal-import-preview").classList.add("hidden");
-            document.getElementById("confirm-import-students-btn").disabled = true;
-            this.importBatch = null;
-            impDlg.showModal();
-          });
-          document.getElementById("close-import-students-btn").addEventListener("click", () => impDlg.close());
-          document.getElementById("cancel-import-students-btn").addEventListener("click", () => impDlg.close());
-
-          document.getElementById("modal-students-file").addEventListener("change", async (e) => {
-            const preview = document.getElementById("modal-import-preview");
-            const btn = document.getElementById("confirm-import-students-btn");
-            const file = e.target.files?.[0];
-            if (!file) return;
-            try {
-              const res = await ExcelImportManager.parseStudentsFile(file);
-              this.importBatch = res.accepted;
-              preview.textContent = `مقبول: ${res.accepted.length} | مكرر: ${res.duplicates} | مرفوض: ${res.rejected.length}`;
-              preview.classList.remove("hidden");
-              btn.disabled = res.accepted.length === 0;
-            } catch (err) {
-              UIManager.toast(err.message, "error");
-            }
-          });
-
-          document.getElementById("import-students-form").addEventListener("submit", async (e) => {
-            e.preventDefault();
-            if (!this.importBatch || this.importBatch.length === 0) return;
-            const targetExamId = document.getElementById("modal-import-exam").value || this.examId || null;
-            const btn = document.getElementById("confirm-import-students-btn");
-            await UIManager.withButtonLoading(btn, async () => {
-              try {
-                const res = await SupabaseClient.callFunction("import-students", {
-                  exam_id: targetExamId,
-                  students: this.importBatch
-                }, { authToken: AuthManager.getToken(), timeoutMs: 45000 });
-                SupabaseClient.invalidateCache();
-                impDlg.close();
-                UIManager.toast(`تم استيراد ${res.accepted_count} طالب بنجاح`, "success");
-                this.load(true);
-              } catch (err) {
-                UIManager.toast(err.message, "error");
               }
             });
           });

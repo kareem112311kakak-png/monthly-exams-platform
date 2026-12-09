@@ -65,12 +65,13 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    // 1. Insert Exam
+    // 1. Insert Exam (published by default; admin can close/reopen later)
     const { data: exam, error: examErr } = await admin.supabase
       .from("exams")
       .insert({
         title,
-        status: "draft",
+        status: "published",
+        published_at: new Date().toISOString(),
         created_by: admin.userId,
       })
       .select("*")
