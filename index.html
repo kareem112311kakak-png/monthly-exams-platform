@@ -1044,12 +1044,6 @@
       transform: translateY(8px);
     }
 
-    .toast-icon {
-      width: 18px;
-      height: 18px;
-      flex-shrink: 0;
-    }
-
     .toast.success { background: #059669; }
     .toast.error { background: #dc2626; }
     .toast.warning { background: #d97706; }
@@ -1663,32 +1657,7 @@
         },
         toast(message, type = "info") {
           const region = document.getElementById("toast-region");
-          const iconPaths = {
-            success: "M22 11.08V12a10 10 0 1 1-5.93-9.14 M22 4 12 14.01l-3-3",
-            error: "M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z M15 9l-6 6 M9 9l6 6",
-            warning: "M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z M12 9v4 M12 17h.01",
-            info: "M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z M12 16v-4 M12 8h.01"
-          };
-          const ns = "http://www.w3.org/2000/svg";
-          const icon = document.createElementNS(ns, "svg");
-          icon.setAttribute("class", "toast-icon");
-          icon.setAttribute("viewBox", "0 0 24 24");
-          icon.setAttribute("fill", "none");
-          icon.setAttribute("stroke", "currentColor");
-          icon.setAttribute("stroke-width", "2.2");
-          icon.setAttribute("stroke-linecap", "round");
-          icon.setAttribute("stroke-linejoin", "round");
-          icon.setAttribute("aria-hidden", "true");
-          (iconPaths[type] || iconPaths.info).split(" M").forEach((seg, idx) => {
-            const p = document.createElementNS(ns, "path");
-            p.setAttribute("d", idx === 0 ? seg : `M${seg}`);
-            icon.appendChild(p);
-          });
-
-          const item = this.el("div", { className: `toast ${type}` }, [
-            icon,
-            this.el("span", { text: message })
-          ]);
+          const item = this.el("div", { className: `toast ${type}`, text: message });
           region.appendChild(item);
           if (typeof region.showPopover === "function") {
             try {
