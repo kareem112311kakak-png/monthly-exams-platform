@@ -729,6 +729,30 @@
       }
     }
 
+    #exam-students-dialog {
+      max-width: min(760px, calc(100vw - 2rem));
+    }
+
+    #exam-students-dialog .data-table { display: table; }
+    #exam-students-dialog .data-table thead { display: table-header-group; }
+    #exam-students-dialog .data-table tbody { display: table-row-group; }
+    #exam-students-dialog .data-table tr {
+      display: table-row;
+      margin: 0;
+      border: 0;
+      padding: 0;
+      background: transparent;
+    }
+    #exam-students-dialog .data-table th,
+    #exam-students-dialog .data-table td {
+      display: table-cell;
+      border-bottom: 1px solid var(--border-color);
+      padding: 0.75rem 1rem;
+    }
+    #exam-students-dialog .data-table td::before {
+      content: none;
+    }
+
     /* Student Portal */
     .student-container {
       max-width: 760px;
@@ -1544,11 +1568,9 @@
         <table class="data-table">
           <thead>
             <tr>
-              <th>رقم الهوية</th>
               <th>اسم الطالب</th>
-              <th>الحالة</th>
-              <th>التاريخ</th>
-              <th>إجراءات</th>
+              <th>رقم الهوية</th>
+              <th>حذف الطالب</th>
             </tr>
           </thead>
           <tbody id="exam-students-table-body"></tbody>
@@ -2900,7 +2922,7 @@
 
           const tbody = document.getElementById("exam-students-table-body");
           UIManager.clear(tbody);
-          tbody.appendChild(UIManager.loadingRow(5));
+          tbody.appendChild(UIManager.loadingRow(3));
 
           try {
             const token = AuthManager.getToken();
@@ -2930,17 +2952,17 @@
             const list = data.rows || [];
             UIManager.clear(tbody);
             if (list.length === 0) {
-              tbody.appendChild(UIManager.el("tr", {}, UIManager.el("td", { colSpan: "5", className: "empty-state", text: "لا يوجد طلاب مسجلون في هذا الاختبار." })));
+              tbody.appendChild(UIManager.el("tr", {}, UIManager.el("td", { colSpan: "3", className: "empty-state", text: "لا يوجد طلاب مسجلون في هذا الاختبار." })));
             } else {
               const frag = document.createDocumentFragment();
               list.forEach((st) => {
-                const actionCell = UIManager.el("td", { "data-label": "إجراءات" });
+                const actionCell = UIManager.el("td");
                 const btnsWrap = UIManager.el("div", { style: "display:flex; gap:0.4rem; flex-wrap:wrap;" });
                 if (!st.completed) {
                   btnsWrap.appendChild(UIManager.el("button", {
                     type: "button",
                     className: "btn btn-danger btn-sm",
-                    text: "حذف",
+                    text: "حذف الطالب",
                     onClick: (e) => this.removeFromExam(st, e.currentTarget)
                   }));
                 } else {
@@ -2953,17 +2975,15 @@
                   btnsWrap.appendChild(UIManager.el("button", {
                     type: "button",
                     className: "btn btn-soft-danger btn-sm",
-                    text: "حذف",
+                    text: "حذف الطالب",
                     onClick: (e) => this.deleteStudent(st, e.currentTarget)
                   }));
                 }
                 actionCell.appendChild(btnsWrap);
 
                 frag.appendChild(UIManager.el("tr", {}, [
-                  UIManager.el("td", { "data-label": "رقم الهوية", text: st.national_id }),
-                  UIManager.el("td", { "data-label": "اسم الطالب", text: st.full_name }),
-                  UIManager.el("td", { "data-label": "الحالة", text: st.status_label }),
-                  UIManager.el("td", { "data-label": "التاريخ", text: UIManager.formatDate(st.added_at) }),
+                  UIManager.el("td", { text: st.full_name }),
+                  UIManager.el("td", { text: st.national_id }),
                   actionCell
                 ]));
               });
