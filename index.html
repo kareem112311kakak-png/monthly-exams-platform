@@ -3001,7 +3001,12 @@
                     }));
                   }
                 } else {
-                  actionCell.textContent = "مسجل بالمنصة";
+                  actionCell.appendChild(UIManager.el("button", {
+                    type: "button",
+                    className: "btn btn-soft-danger btn-sm",
+                    text: "حذف الطالب",
+                    onClick: (e) => this.deleteStudent(st, e.currentTarget)
+                  }));
                 }
 
                 frag.appendChild(UIManager.el("tr", {}, [
@@ -3081,6 +3086,29 @@
               SupabaseClient.invalidateCache();
               UIManager.toast("تم حذف محاولة الطالب ويمكنه الآن إعادة الاختبار", "success");
               this.load(true);
+            } catch (err) {
+              UIManager.toast(err.message, "error");
+            }
+          });
+        },
+
+        async deleteStudent(st, btn) {
+          const ok = await UIManager.confirm(
+            "حذف الطالب نهائيًا",
+            `تحذير: سيتم حذف الطالب "${st.full_name}" (رقم الهوية: ${st.national_id}) وجميع محاولاته ودرجاته وصلاحياته من المنصة نهائيًا ولا يمكن التراجع. هل تريد المتابعة؟`,
+            "نعم، حذف نهائي",
+            true
+          );
+          if (!ok) return;
+          await UIManager.withButtonLoading(btn, async () => {
+            try {
+              await SupabaseClient.rpc("fn_delete_student", {
+                p_student_id: st.id
+              }, { authToken: AuthManager.getToken() });
+              SupabaseClient.invalidateCache();
+              UIManager.toast("تم حذف الطالب بنجاح", "success");
+              this.load(true);
+              AdminDashboard.load();
             } catch (err) {
               UIManager.toast(err.message, "error");
             }
