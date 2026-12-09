@@ -65,6 +65,71 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    // 0. Ensure none of the students are already registered in another exam
+    if (validStudents.length > 0) {
+      const CHECK_CHUNK = 200;
+      const existingById = new Map<string, { national_id: string; full_name: string }>();
+
+      for (let i = 0; i < validStudents.length; i += CHECK_CHUNK) {
+        const nidChunk = validStudents.slice(i, i + CHECK_CHUNK).map((s) => s.national_id);
+        const { data: foundStudents, error: findErr } = await admin.supabase
+          .from("students")
+          .select("id, national_id, full_name")
+          .in("national_id", nidChunk);
+
+        if (findErr) {
+          throw new HttpError("CHECK_STUDENTS_FAILED", "تعذر التحقق من بيانات الطلاب", 500, findErr.message);
+        }
+        for (const st of foundStudents ?? []) {
+          existingById.set(st.id, { national_id: st.national_id, full_name: st.full_name });
+        }
+      }
+
+      if (existingById.size > 0) {
+        const existingIds = Array.from(existingById.keys());
+        const conflicts = new Map<string, { national_id: string; full_name: string; exam_title: string }>();
+
+        for (let i = 0; i < existingIds.length; i += CHECK_CHUNK) {
+          const idChunk = existingIds.slice(i, i + CHECK_CHUNK);
+          const { data: links, error: linkCheckErr } = await admin.supabase
+            .from("exam_students")
+            .select("student_id, exams(title)")
+            .in("student_id", idChunk);
+
+          if (linkCheckErr) {
+            throw new HttpError("CHECK_STUDENTS_FAILED", "تعذر التحقق من تسجيل الطلاب في اختبارات أخرى", 500, linkCheckErr.message);
+          }
+
+          for (const row of links ?? []) {
+            if (conflicts.has(row.student_id)) continue;
+            const st = existingById.get(row.student_id);
+            const examTitle = (row.exams as { title?: string } | null)?.title || "اختبار آخر";
+            if (st) {
+              conflicts.set(row.student_id, {
+                national_id: st.national_id,
+                full_name: st.full_name,
+                exam_title: examTitle,
+              });
+            }
+          }
+        }
+
+        if (conflicts.size > 0) {
+          const list = Array.from(conflicts.values());
+          const preview = list
+            .slice(0, 5)
+            .map((c) => `• ${c.full_name} (${c.national_id}) — مسجل في: "${c.exam_title}"`)
+            .join("\n");
+          const extra = list.length > 5 ? `\n• وعدد ${list.length - 5} طلاب آخرين مسجلين في اختبارات أخرى.` : "";
+          throw new HttpError(
+            "STUDENT_ALREADY_IN_OTHER_EXAM",
+            `لا يمكن إنشاء الاختبار: يوجد ${list.length} طالب مسجل بالفعل في اختبار آخر (لا يُسمح بوجود الطالب في أكثر من اختبار):\n${preview}${extra}`,
+            409,
+          );
+        }
+      }
+    }
+
     // 1. Insert Exam (published by default; admin can close/reopen later)
     const { data: exam, error: examErr } = await admin.supabase
       .from("exams")

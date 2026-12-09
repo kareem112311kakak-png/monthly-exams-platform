@@ -88,6 +88,26 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    // Prevent adding a student who is already registered in another exam
+    const { data: otherLinks, error: otherErr } = await admin.supabase
+      .from("exam_students")
+      .select("exam_id, exams(title)")
+      .eq("student_id", studentId)
+      .neq("exam_id", examId)
+      .limit(1);
+
+    if (otherErr) {
+      throw new HttpError("CHECK_STUDENT_FAILED", "تعذر التحقق من تسجيل الطالب في اختبارات أخرى", 500, otherErr.message);
+    }
+    if (otherLinks && otherLinks.length > 0) {
+      const otherTitle = (otherLinks[0].exams as { title?: string } | null)?.title || "اختبار آخر";
+      throw new HttpError(
+        "STUDENT_ALREADY_IN_OTHER_EXAM",
+        `لا يمكن إضافة الطالب لأنه مسجل بالفعل في اختبار آخر: "${otherTitle}" (لا يُسمح بوجود الطالب في أكثر من اختبار)`,
+        409,
+      );
+    }
+
     const { error: linkErr } = await admin.supabase
       .from("exam_students")
       .upsert(

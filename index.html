@@ -451,6 +451,7 @@
       border: 1px solid transparent;
       font-size: 0.925rem;
       margin-bottom: 1rem;
+      white-space: pre-line;
     }
 
     .alert-danger {
@@ -2421,6 +2422,7 @@
               AppRouter.switchAdminTab("exams");
             } catch (err) {
               UIManager.showAlert(alertEl, err.message, "danger");
+              alertEl.scrollIntoView({ behavior: "smooth", block: "center" });
             }
           });
           if (created) btn.disabled = true;
@@ -3396,6 +3398,7 @@
               this.activateExamSession(data, nid);
             } catch (err) {
               UIManager.showAlert(alertEl, err.message, "danger");
+              alertEl.scrollIntoView({ behavior: "smooth", block: "center" });
             } finally {
               btn.lastChild.textContent = "دخول الاختبار";
             }
