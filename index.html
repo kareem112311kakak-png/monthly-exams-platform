@@ -1038,6 +1038,124 @@
       to { transform: rotate(360deg); }
     }
 
+    @property --arc-start {
+      syntax: "<angle>";
+      inherits: false;
+      initial-value: 0deg;
+    }
+    @property --arc-end {
+      syntax: "<angle>";
+      inherits: false;
+      initial-value: 0deg;
+    }
+    @property --progress-dash-animation {
+      syntax: "*";
+      inherits: false;
+      initial-value: , progress-dash 3s ease-in-out infinite;
+    }
+
+    progress.loading-spinner:indeterminate::-webkit-progress-bar,
+    progress.loading-spinner:indeterminate::-webkit-progress-value,
+    progress.loading-spinner:indeterminate::-moz-progress-bar,
+    progress.loading-spinner:indeterminate::slider-fill {
+      display: none;
+      background: none;
+    }
+
+    progress.loading-spinner:indeterminate {
+      --_from: calc(90deg + var(--arc-start, 0deg));
+      --_to: calc(90deg + var(--arc-end, 158deg));
+      --size: 16px;
+      --thickness: 2px;
+      --spinner-color: currentColor;
+      --track-color: color-mix(in srgb, currentColor 22%, transparent);
+      --spinner-duration: 1.2s;
+      --_used-spinner-duration: var(--spinner-duration);
+
+      position: relative;
+      width: var(--size);
+      height: var(--size);
+      flex-shrink: 0;
+      border-radius: 50%;
+      appearance: none;
+      pointer-events: none;
+      background: conic-gradient(
+          from var(--_from),
+          var(--spinner-color) calc(var(--_to) - var(--_from)),
+          transparent 0
+        )
+        var(--track-color);
+
+      @supports (background-clip: border-area) {
+        background-clip: border-area;
+        border: var(--thickness) solid transparent;
+        background-origin: border-box;
+      }
+
+      @supports not (background-clip: border-area) {
+        --clip-boundary: calc(100% - var(--thickness));
+        mask-image: radial-gradient(
+          farthest-side,
+          transparent var(--clip-boundary),
+          black var(--clip-boundary)
+        );
+        border: 0;
+      }
+
+      @media (forced-colors: active) {
+        forced-color-adjust: none;
+        --spinner-color: CanvasText;
+        --track-color: Canvas;
+      }
+
+      animation:
+        progress-spin var(--_used-spinner-duration) linear infinite
+        var(--progress-dash-animation, );
+    }
+
+    .btn-sm progress.loading-spinner:indeterminate {
+      --size: 14px;
+    }
+
+    .btn.is-loading {
+      cursor: progress;
+      opacity: 0.8;
+    }
+
+    .btn.is-loading > svg,
+    .btn.is-loading > i[data-lucide] {
+      display: none;
+    }
+
+    @keyframes progress-spin {
+      to {
+        rotate: 1turn;
+      }
+    }
+
+    @keyframes progress-dash {
+      from {
+        --arc-start: 0deg;
+        --arc-end: 3deg;
+      }
+      50% {
+        --arc-start: 100deg;
+        --arc-end: 358deg;
+      }
+      to {
+        --arc-start: 360deg;
+        --arc-end: 363deg;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      progress.loading-spinner:indeterminate {
+        --_used-spinner-duration: 6s;
+        --progress-dash-animation: ;
+        --arc-end: 158deg;
+      }
+    }
+
     .empty-state {
       text-align: center;
       padding: 2.5rem 1rem;
@@ -1642,6 +1760,33 @@
             clearTimeout(timer);
             timer = setTimeout(() => fn(...args), waitMs);
           };
+        },
+        setButtonLoading(btn, isLoading) {
+          if (!btn) return;
+          if (isLoading) {
+            if (btn.classList.contains("is-loading")) return;
+            btn.disabled = true;
+            btn.setAttribute("aria-busy", "true");
+            btn.classList.add("is-loading");
+            const spinner = document.createElement("progress");
+            spinner.className = "loading-spinner";
+            spinner.setAttribute("aria-label", "جاري التنفيذ");
+            btn.prepend(spinner);
+          } else {
+            btn.classList.remove("is-loading");
+            btn.removeAttribute("aria-busy");
+            btn.querySelectorAll(":scope > progress.loading-spinner").forEach((el) => el.remove());
+            btn.disabled = false;
+          }
+        },
+        async withButtonLoading(btn, fn) {
+          if (btn && btn.classList.contains("is-loading")) return;
+          this.setButtonLoading(btn, true);
+          try {
+            return await fn();
+          } finally {
+            this.setButtonLoading(btn, false);
+          }
         }
       };
 
@@ -2151,19 +2296,25 @@
           document.getElementById("goto-create-exam-btn").addEventListener("click", () => {
             AppRouter.switchAdminTab("create-exam");
           });
-          document.getElementById("download-questions-template-btn").addEventListener("click", async () => {
-            try {
-              await ExcelExportManager.downloadQuestionsTemplate();
-            } catch (err) {
-              UIManager.toast(err.message, "error");
-            }
+          document.getElementById("download-questions-template-btn").addEventListener("click", (e) => {
+            const btn = e.currentTarget;
+            UIManager.withButtonLoading(btn, async () => {
+              try {
+                await ExcelExportManager.downloadQuestionsTemplate();
+              } catch (err) {
+                UIManager.toast(err.message, "error");
+              }
+            });
           });
-          document.getElementById("download-students-template-btn").addEventListener("click", async () => {
-            try {
-              await ExcelExportManager.downloadStudentsTemplate();
-            } catch (err) {
-              UIManager.toast(err.message, "error");
-            }
+          document.getElementById("download-students-template-btn").addEventListener("click", (e) => {
+            const btn = e.currentTarget;
+            UIManager.withButtonLoading(btn, async () => {
+              try {
+                await ExcelExportManager.downloadStudentsTemplate();
+              } catch (err) {
+                UIManager.toast(err.message, "error");
+              }
+            });
           });
 
           // Create Exam File Inputs & Dropzones
@@ -2277,30 +2428,33 @@
             return;
           }
 
-          btn.disabled = true;
-          try {
-            await SupabaseClient.callFunction("create-exam", {
-              title,
-              questions: this.parsedQuestions,
-              students: this.parsedStudents || []
-            }, { authToken: AuthManager.getToken() });
+          let created = false;
+          await UIManager.withButtonLoading(btn, async () => {
+            try {
+              await SupabaseClient.callFunction("create-exam", {
+                title,
+                questions: this.parsedQuestions,
+                students: this.parsedStudents || []
+              }, { authToken: AuthManager.getToken() });
 
-            SupabaseClient.invalidateCache();
-            UIManager.toast("تم إنشاء الاختبار بنجاح", "success");
-            document.getElementById("create-exam-form").reset();
-            document.getElementById("questions-file-label").textContent = "اضغط لاختيار ملف الأسئلة (.xlsx)";
-            document.getElementById("students-file-label").textContent = "اضغط لاختيار ملف الطلاب (.xlsx)";
-            document.getElementById("questions-dropzone").classList.remove("has-file");
-            document.getElementById("students-dropzone").classList.remove("has-file");
-            document.getElementById("questions-preview-box").classList.add("hidden");
-            document.getElementById("students-preview-box").classList.add("hidden");
-            this.parsedQuestions = null;
-            this.parsedStudents = null;
-            AppRouter.switchAdminTab("exams");
-          } catch (err) {
-            UIManager.showAlert(alertEl, err.message, "danger");
-            btn.disabled = false;
-          }
+              SupabaseClient.invalidateCache();
+              UIManager.toast("تم إنشاء الاختبار بنجاح", "success");
+              document.getElementById("create-exam-form").reset();
+              document.getElementById("questions-file-label").textContent = "اضغط لاختيار ملف الأسئلة (.xlsx)";
+              document.getElementById("students-file-label").textContent = "اضغط لاختيار ملف الطلاب (.xlsx)";
+              document.getElementById("questions-dropzone").classList.remove("has-file");
+              document.getElementById("students-dropzone").classList.remove("has-file");
+              document.getElementById("questions-preview-box").classList.add("hidden");
+              document.getElementById("students-preview-box").classList.add("hidden");
+              this.parsedQuestions = null;
+              this.parsedStudents = null;
+              created = true;
+              AppRouter.switchAdminTab("exams");
+            } catch (err) {
+              UIManager.showAlert(alertEl, err.message, "danger");
+            }
+          });
+          if (created) btn.disabled = true;
         },
 
         _loadedOnce: false,
@@ -2400,13 +2554,13 @@
             const actions = UIManager.el("div", { className: "exam-actions-cell" });
 
             if (ex.status === "draft" || ex.status === "closed") {
-              actions.appendChild(iconBtn("btn-soft-primary", "play", "فتح", () => this.publishExam(ex)));
+              actions.appendChild(iconBtn("btn-soft-primary", "play", "فتح", (e) => this.publishExam(ex, e.currentTarget)));
             }
             if (ex.status === "published") {
-              actions.appendChild(iconBtn("btn-soft-warning", "pause", "إغلاق", () => this.closeExam(ex)));
+              actions.appendChild(iconBtn("btn-soft-warning", "pause", "إغلاق", (e) => this.closeExam(ex, e.currentTarget)));
             }
 
-            actions.appendChild(iconBtn("btn-secondary", "list-checks", "الأسئلة", () => this.previewQuestions(ex)));
+            actions.appendChild(iconBtn("btn-secondary", "list-checks", "الأسئلة", (e) => this.previewQuestions(ex, e.currentTarget)));
             actions.appendChild(iconBtn("btn-secondary", "users", "الطلاب", () => {
               StudentManager.examId = ex.id;
               StudentManager.page = 1;
@@ -2419,7 +2573,7 @@
               AppRouter.switchAdminTab("results");
             }));
             actions.appendChild(iconBtn("btn-secondary", "pencil", "تعديل الاسم", () => this.renameExam(ex)));
-            actions.appendChild(iconBtn("btn-soft-danger", "trash-2", "حذف", () => this.deleteExam(ex)));
+            actions.appendChild(iconBtn("btn-soft-danger", "trash-2", "حذف", (e) => this.deleteExam(ex, e.currentTarget)));
 
             const metaItems = [
               UIManager.el("span", { className: "exam-meta-pill", text: `الأسئلة: ${ex.questions_count ?? 10}` }),
@@ -2456,46 +2610,50 @@
               className: "btn btn-secondary btn-sm",
               text: "السابق",
               disabled: pag.page <= 1 ? "disabled" : null,
-              onClick: () => { this.page--; this.loadList(); }
+              onClick: (e) => UIManager.withButtonLoading(e.currentTarget, () => { this.page--; return this.loadList(); })
             }),
             UIManager.el("button", {
               type: "button",
               className: "btn btn-secondary btn-sm",
               text: "التالي",
               disabled: pag.page >= totalPages ? "disabled" : null,
-              onClick: () => { this.page++; this.loadList(); }
+              onClick: (e) => UIManager.withButtonLoading(e.currentTarget, () => { this.page++; return this.loadList(); })
             })
           ]);
           box.appendChild(btns);
         },
 
-        async publishExam(ex) {
+        async publishExam(ex, btn) {
           const ok = await UIManager.confirm("فتح الاختبار", `هل تريد فتح اختبار "${ex.title}" للطلاب الآن؟`, "فتح الاختبار");
           if (!ok) return;
-          try {
-            await SupabaseClient.callFunction("publish-exam", { exam_id: ex.id }, { authToken: AuthManager.getToken() });
-            SupabaseClient.invalidateCache();
-            UIManager.toast("تم فتح الاختبار بنجاح", "success");
-            this.loadList(true);
-          } catch (err) {
-            UIManager.toast(err.message, "error");
-          }
+          await UIManager.withButtonLoading(btn, async () => {
+            try {
+              await SupabaseClient.callFunction("publish-exam", { exam_id: ex.id }, { authToken: AuthManager.getToken() });
+              SupabaseClient.invalidateCache();
+              UIManager.toast("تم فتح الاختبار بنجاح", "success");
+              this.loadList(true);
+            } catch (err) {
+              UIManager.toast(err.message, "error");
+            }
+          });
         },
 
-        async closeExam(ex) {
+        async closeExam(ex, btn) {
           const ok = await UIManager.confirm("إغلاق الاختبار", `هل تريد إغلاق اختبار "${ex.title}" ومنع أي محاولات جديدة؟`, "إغلاق الاختبار", true);
           if (!ok) return;
-          try {
-            await SupabaseClient.callFunction("close-exam", { exam_id: ex.id }, { authToken: AuthManager.getToken() });
-            SupabaseClient.invalidateCache();
-            UIManager.toast("تم إغلاق الاختبار", "success");
-            this.loadList(true);
-          } catch (err) {
-            UIManager.toast(err.message, "error");
-          }
+          await UIManager.withButtonLoading(btn, async () => {
+            try {
+              await SupabaseClient.callFunction("close-exam", { exam_id: ex.id }, { authToken: AuthManager.getToken() });
+              SupabaseClient.invalidateCache();
+              UIManager.toast("تم إغلاق الاختبار", "success");
+              this.loadList(true);
+            } catch (err) {
+              UIManager.toast(err.message, "error");
+            }
+          });
         },
 
-        async deleteExam(ex) {
+        async deleteExam(ex, btn) {
           const ok = await UIManager.confirm(
             "حذف الاختبار نهائيًا",
             `تحذير: سيتم حذف اختبار "${ex.title}" وجميع أسئلته ونتائج الطلاب المرتبطة به نهائيًا ولا يمكن التراجع. هل تريد المتابعة؟`,
@@ -2503,15 +2661,17 @@
             true
           );
           if (!ok) return;
-          try {
-            await SupabaseClient.callFunction("update-exam", { action: "delete", exam_id: ex.id }, { authToken: AuthManager.getToken() });
-            SupabaseClient.invalidateCache();
-            UIManager.toast("تم حذف الاختبار بنجاح", "success");
-            this.loadList(true);
-            AdminDashboard.load();
-          } catch (err) {
-            UIManager.toast(err.message, "error");
-          }
+          await UIManager.withButtonLoading(btn, async () => {
+            try {
+              await SupabaseClient.callFunction("update-exam", { action: "delete", exam_id: ex.id }, { authToken: AuthManager.getToken() });
+              SupabaseClient.invalidateCache();
+              UIManager.toast("تم حذف الاختبار بنجاح", "success");
+              this.loadList(true);
+              AdminDashboard.load();
+            } catch (err) {
+              UIManager.toast(err.message, "error");
+            }
+          });
         },
 
         async renameExam(ex) {
@@ -2525,18 +2685,20 @@
             className: "btn btn-primary",
             style: "margin-top:0.75rem;",
             text: "حفظ الاسم الجديد",
-            onClick: async () => {
+            onClick: () => {
               const title = input.value.trim();
               if (title.length < 2) return UIManager.toast("الاسم قصير جدًا", "error");
-              try {
-                await SupabaseClient.callFunction("update-exam", { action: "rename", exam_id: ex.id, title }, { authToken: AuthManager.getToken() });
-                SupabaseClient.invalidateCache();
-                dialog.close();
-                UIManager.toast("تم تحديث اسم الاختبار", "success");
-                this.loadList(true);
-              } catch (err) {
-                UIManager.toast(err.message, "error");
-              }
+              return UIManager.withButtonLoading(saveBtn, async () => {
+                try {
+                  await SupabaseClient.callFunction("update-exam", { action: "rename", exam_id: ex.id, title }, { authToken: AuthManager.getToken() });
+                  SupabaseClient.invalidateCache();
+                  dialog.close();
+                  UIManager.toast("تم تحديث اسم الاختبار", "success");
+                  this.loadList(true);
+                } catch (err) {
+                  UIManager.toast(err.message, "error");
+                }
+              });
             }
           });
           body.appendChild(UIManager.el("div", { className: "form-group" }, [
@@ -2547,109 +2709,107 @@
           dialog.showModal();
         },
 
-        async previewQuestions(ex) {
-          try {
-            const token = AuthManager.getToken();
-            const [{ data: questions }, { total: attemptTotal }] = await Promise.all([
-              SupabaseClient.restGet(
-                `exam_questions?select=*&exam_id=eq.${ex.id}&order=sort_order.asc`,
-                { authToken: token }
-              ),
-              SupabaseClient.restGet(
-                `exam_attempts?select=id&exam_id=eq.${ex.id}&limit=1`,
-                { authToken: token, count: true, head: true }
-              )
-            ]);
-            const data = { questions: questions || [], has_attempts: (attemptTotal ?? 0) > 0 };
+        async previewQuestions(ex, btn) {
+          await UIManager.withButtonLoading(btn, async () => {
+            try {
+              const token = AuthManager.getToken();
+              const [{ data: questions }, { total: attemptTotal }] = await Promise.all([
+                SupabaseClient.restGet(
+                  `exam_questions?select=*&exam_id=eq.${ex.id}&order=sort_order.asc`,
+                  { authToken: token }
+                ),
+                SupabaseClient.restGet(
+                  `exam_attempts?select=id&exam_id=eq.${ex.id}&limit=1`,
+                  { authToken: token, count: true, head: true }
+                )
+              ]);
+              const data = { questions: questions || [], has_attempts: (attemptTotal ?? 0) > 0 };
 
-            const dialog = document.getElementById("generic-dialog");
-            document.getElementById("generic-dialog-title").textContent = `معاينة وتعديل أسئلة: ${ex.title}`;
-            const body = document.getElementById("generic-dialog-body");
-            UIManager.clear(body);
+              const dialog = document.getElementById("generic-dialog");
+              document.getElementById("generic-dialog-title").textContent = `معاينة وتعديل أسئلة: ${ex.title}`;
+              const body = document.getElementById("generic-dialog-body");
+              UIManager.clear(body);
 
-            if (data.has_attempts) {
-              body.appendChild(UIManager.el("div", {
-                className: "alert alert-info",
-                text: "ملاحظة: توجد محاولات مسجلة مسبقًا؛ أي تعديل على الأسئلة سيُطبق على الطلاب الجدد فقط دون تغيير درجات من أتموا الاختبار."
-              }));
+              if (data.has_attempts) {
+                body.appendChild(UIManager.el("div", {
+                  className: "alert alert-info",
+                  text: "ملاحظة: توجد محاولات مسجلة مسبقًا؛ أي تعديل على الأسئلة سيُطبق على الطلاب الجدد فقط دون تغيير درجات من أتموا الاختبار."
+                }));
+              }
+
+              {
+                const editors = [];
+                (data.questions || []).forEach((q) => {
+                  const isTF = q.question_type === "true_false";
+                  const qInput = UIManager.el("input", { type: "text", className: "form-input", value: q.question_text });
+                  const aInput = UIManager.el("input", { type: "text", className: "form-input", value: q.option_a });
+                  const bInput = UIManager.el("input", { type: "text", className: "form-input", value: q.option_b });
+                  const cInput = isTF ? null : UIManager.el("input", { type: "text", className: "form-input", value: q.option_c || "" });
+                  const dInput = isTF ? null : UIManager.el("input", { type: "text", className: "form-input", value: q.option_d || "" });
+
+                  const corrSelect = UIManager.el("select", { className: "form-select" },
+                    (isTF ? ["A", "B"] : ["A", "B", "C", "D"]).map((opt) =>
+                      UIManager.el("option", { value: opt, text: opt, selected: q.correct_answer === opt ? "selected" : null })
+                    )
+                  );
+
+                  editors.push({ qInput, aInput, bInput, cInput, dInput, corrSelect });
+
+                  body.appendChild(UIManager.el("div", { className: "card", style: "margin-bottom:0.85rem;" }, [
+                    UIManager.el("strong", { style: "display:block; margin-bottom:0.5rem;", text: `السؤال ${q.sort_order} (${isTF ? "صح / خطأ" : "اختيار من متعدد"})` }),
+                    UIManager.el("div", { className: "form-group" }, [
+                      UIManager.el("label", { className: "form-label", text: "نص السؤال" }),
+                      qInput
+                    ]),
+                    UIManager.el("div", { className: "options-editor-grid" }, [
+                      UIManager.el("div", { className: "form-group" }, [UIManager.el("label", { className: "form-label", text: "الاختيار A" }), aInput]),
+                      UIManager.el("div", { className: "form-group" }, [UIManager.el("label", { className: "form-label", text: "الاختيار B" }), bInput]),
+                      cInput ? UIManager.el("div", { className: "form-group" }, [UIManager.el("label", { className: "form-label", text: "الاختيار C" }), cInput]) : null,
+                      dInput ? UIManager.el("div", { className: "form-group" }, [UIManager.el("label", { className: "form-label", text: "الاختيار D" }), dInput]) : null
+                    ]),
+                    UIManager.el("div", { className: "form-group", style: "margin-bottom:0;" }, [
+                      UIManager.el("label", { className: "form-label", text: "الإجابة الصحيحة" }),
+                      corrSelect
+                    ])
+                  ]));
+                });
+
+                const saveBtn = UIManager.el("button", {
+                  type: "button",
+                  className: "btn btn-primary",
+                  style: "width:100%; margin-top:0.25rem;",
+                  text: "حفظ تعديلات الأسئلة",
+                  onClick: () => UIManager.withButtonLoading(saveBtn, async () => {
+                    try {
+                      const updatedQuestions = editors.map((ed) => ({
+                        question_text: ed.qInput.value.trim(),
+                        option_a: ed.aInput.value.trim(),
+                        option_b: ed.bInput.value.trim(),
+                        option_c: ed.cInput ? ed.cInput.value.trim() : null,
+                        option_d: ed.dInput ? ed.dInput.value.trim() : null,
+                        correct_answer: ed.corrSelect.value
+                      }));
+                      await SupabaseClient.callFunction("update-exam", {
+                        action: "update_questions",
+                        exam_id: ex.id,
+                        questions: updatedQuestions
+                      }, { authToken: AuthManager.getToken() });
+                      SupabaseClient.invalidateCache();
+                      dialog.close();
+                      UIManager.toast("تم حفظ تعديلات الأسئلة بنجاح", "success");
+                    } catch (err) {
+                      UIManager.toast(err.message, "error");
+                    }
+                  })
+                });
+                body.appendChild(saveBtn);
+              }
+
+              dialog.showModal();
+            } catch (err) {
+              UIManager.toast(err.message, "error");
             }
-
-            {
-              const editors = [];
-              (data.questions || []).forEach((q) => {
-                const isTF = q.question_type === "true_false";
-                const qInput = UIManager.el("input", { type: "text", className: "form-input", value: q.question_text });
-                const aInput = UIManager.el("input", { type: "text", className: "form-input", value: q.option_a });
-                const bInput = UIManager.el("input", { type: "text", className: "form-input", value: q.option_b });
-                const cInput = isTF ? null : UIManager.el("input", { type: "text", className: "form-input", value: q.option_c || "" });
-                const dInput = isTF ? null : UIManager.el("input", { type: "text", className: "form-input", value: q.option_d || "" });
-
-                const corrSelect = UIManager.el("select", { className: "form-select" },
-                  (isTF ? ["A", "B"] : ["A", "B", "C", "D"]).map((opt) =>
-                    UIManager.el("option", { value: opt, text: opt, selected: q.correct_answer === opt ? "selected" : null })
-                  )
-                );
-
-                editors.push({ qInput, aInput, bInput, cInput, dInput, corrSelect });
-
-                body.appendChild(UIManager.el("div", { className: "card", style: "margin-bottom:0.85rem;" }, [
-                  UIManager.el("strong", { style: "display:block; margin-bottom:0.5rem;", text: `السؤال ${q.sort_order} (${isTF ? "صح / خطأ" : "اختيار من متعدد"})` }),
-                  UIManager.el("div", { className: "form-group" }, [
-                    UIManager.el("label", { className: "form-label", text: "نص السؤال" }),
-                    qInput
-                  ]),
-                  UIManager.el("div", { className: "options-editor-grid" }, [
-                    UIManager.el("div", { className: "form-group" }, [UIManager.el("label", { className: "form-label", text: "الاختيار A" }), aInput]),
-                    UIManager.el("div", { className: "form-group" }, [UIManager.el("label", { className: "form-label", text: "الاختيار B" }), bInput]),
-                    cInput ? UIManager.el("div", { className: "form-group" }, [UIManager.el("label", { className: "form-label", text: "الاختيار C" }), cInput]) : null,
-                    dInput ? UIManager.el("div", { className: "form-group" }, [UIManager.el("label", { className: "form-label", text: "الاختيار D" }), dInput]) : null
-                  ]),
-                  UIManager.el("div", { className: "form-group", style: "margin-bottom:0;" }, [
-                    UIManager.el("label", { className: "form-label", text: "الإجابة الصحيحة" }),
-                    corrSelect
-                  ])
-                ]));
-              });
-
-              const saveBtn = UIManager.el("button", {
-                type: "button",
-                className: "btn btn-primary",
-                style: "width:100%; margin-top:0.25rem;",
-                text: "حفظ تعديلات الأسئلة",
-                onClick: async () => {
-                  saveBtn.disabled = true;
-                  saveBtn.textContent = "جاري الحفظ...";
-                  try {
-                    const updatedQuestions = editors.map((ed) => ({
-                      question_text: ed.qInput.value.trim(),
-                      option_a: ed.aInput.value.trim(),
-                      option_b: ed.bInput.value.trim(),
-                      option_c: ed.cInput ? ed.cInput.value.trim() : null,
-                      option_d: ed.dInput ? ed.dInput.value.trim() : null,
-                      correct_answer: ed.corrSelect.value
-                    }));
-                    await SupabaseClient.callFunction("update-exam", {
-                      action: "update_questions",
-                      exam_id: ex.id,
-                      questions: updatedQuestions
-                    }, { authToken: AuthManager.getToken() });
-                    SupabaseClient.invalidateCache();
-                    dialog.close();
-                    UIManager.toast("تم حفظ تعديلات الأسئلة بنجاح", "success");
-                  } catch (err) {
-                    UIManager.toast(err.message, "error");
-                    saveBtn.disabled = false;
-                    saveBtn.textContent = "حفظ تعديلات الأسئلة";
-                  }
-                }
-              });
-              body.appendChild(saveBtn);
-            }
-
-            dialog.showModal();
-          } catch (err) {
-            UIManager.toast(err.message, "error");
-          }
+          });
         }
       };
 
@@ -2711,19 +2871,22 @@
             if (err) return UIManager.toast(err, "error");
             if (fullName.length < 2) return UIManager.toast("اسم الطالب مطلوب", "error");
 
-            try {
-              await SupabaseClient.callFunction("add-exam-student", {
-                exam_id: targetExamId,
-                national_id: nid,
-                full_name: fullName
-              }, { authToken: AuthManager.getToken() });
-              SupabaseClient.invalidateCache();
-              addDlg.close();
-              UIManager.toast("تمت إضافة الطالب بنجاح", "success");
-              this.load(true);
-            } catch (apiErr) {
-              UIManager.toast(apiErr.message, "error");
-            }
+            const submitBtn = e.currentTarget.querySelector('button[type="submit"]');
+            await UIManager.withButtonLoading(submitBtn, async () => {
+              try {
+                await SupabaseClient.callFunction("add-exam-student", {
+                  exam_id: targetExamId,
+                  national_id: nid,
+                  full_name: fullName
+                }, { authToken: AuthManager.getToken() });
+                SupabaseClient.invalidateCache();
+                addDlg.close();
+                UIManager.toast("تمت إضافة الطالب بنجاح", "success");
+                this.load(true);
+              } catch (apiErr) {
+                UIManager.toast(apiErr.message, "error");
+              }
+            });
           });
 
           const impDlg = document.getElementById("import-students-dialog");
@@ -2759,18 +2922,21 @@
             e.preventDefault();
             if (!this.importBatch || this.importBatch.length === 0) return;
             const targetExamId = document.getElementById("modal-import-exam").value || this.examId || null;
-            try {
-              const res = await SupabaseClient.callFunction("import-students", {
-                exam_id: targetExamId,
-                students: this.importBatch
-              }, { authToken: AuthManager.getToken(), timeoutMs: 45000 });
-              SupabaseClient.invalidateCache();
-              impDlg.close();
-              UIManager.toast(`تم استيراد ${res.accepted_count} طالب بنجاح`, "success");
-              this.load(true);
-            } catch (err) {
-              UIManager.toast(err.message, "error");
-            }
+            const btn = document.getElementById("confirm-import-students-btn");
+            await UIManager.withButtonLoading(btn, async () => {
+              try {
+                const res = await SupabaseClient.callFunction("import-students", {
+                  exam_id: targetExamId,
+                  students: this.importBatch
+                }, { authToken: AuthManager.getToken(), timeoutMs: 45000 });
+                SupabaseClient.invalidateCache();
+                impDlg.close();
+                UIManager.toast(`تم استيراد ${res.accepted_count} طالب بنجاح`, "success");
+                this.load(true);
+              } catch (err) {
+                UIManager.toast(err.message, "error");
+              }
+            });
           });
         },
 
@@ -2855,14 +3021,14 @@
                       type: "button",
                       className: "btn btn-danger btn-sm",
                       text: "إزالة",
-                      onClick: () => this.removeFromExam(st)
+                      onClick: (e) => this.removeFromExam(st, e.currentTarget)
                     }));
                   } else {
                     actionCell.appendChild(UIManager.el("button", {
                       type: "button",
                       className: "btn btn-soft-danger btn-sm",
                       text: "حذف المحاولة / إعادة",
-                      onClick: () => this.resetAttempt(st)
+                      onClick: (e) => this.resetAttempt(st, e.currentTarget)
                     }));
                   }
                 } else {
@@ -2899,35 +3065,37 @@
               className: "btn btn-secondary btn-sm",
               text: "السابق",
               disabled: pag.page <= 1 ? "disabled" : null,
-              onClick: () => { this.page--; this.load(); }
+              onClick: (e) => UIManager.withButtonLoading(e.currentTarget, () => { this.page--; return this.load(); })
             }),
             UIManager.el("button", {
               type: "button",
               className: "btn btn-secondary btn-sm",
               text: "التالي",
               disabled: pag.page >= totalPages ? "disabled" : null,
-              onClick: () => { this.page++; this.load(); }
+              onClick: (e) => UIManager.withButtonLoading(e.currentTarget, () => { this.page++; return this.load(); })
             })
           ]));
         },
 
-        async removeFromExam(st) {
+        async removeFromExam(st, btn) {
           const ok = await UIManager.confirm("إزالة طالب", `هل تريد إزالة صلاحية الطالب "${st.full_name}" من هذا الاختبار؟`, "إزالة", true);
           if (!ok) return;
-          try {
-            await SupabaseClient.callFunction("remove-exam-student", {
-              exam_id: this.examId,
-              student_id: st.student_id
-            }, { authToken: AuthManager.getToken() });
-            SupabaseClient.invalidateCache();
-            UIManager.toast("تمت إزالة الطالب من الاختبار", "success");
-            this.load(true);
-          } catch (err) {
-            UIManager.toast(err.message, "error");
-          }
+          await UIManager.withButtonLoading(btn, async () => {
+            try {
+              await SupabaseClient.callFunction("remove-exam-student", {
+                exam_id: this.examId,
+                student_id: st.student_id
+              }, { authToken: AuthManager.getToken() });
+              SupabaseClient.invalidateCache();
+              UIManager.toast("تمت إزالة الطالب من الاختبار", "success");
+              this.load(true);
+            } catch (err) {
+              UIManager.toast(err.message, "error");
+            }
+          });
         },
 
-        async resetAttempt(st) {
+        async resetAttempt(st, btn) {
           const ok = await UIManager.confirm(
             "حذف محاولة الطالب",
             `هل تريد حذف اختبار الطالب "${st.full_name}"؟ سيتم مسح إجاباته ودرجته الحالية ليتمكن من إعادة الاختبار من جديد.`,
@@ -2935,17 +3103,19 @@
             true
           );
           if (!ok) return;
-          try {
-            await SupabaseClient.rpc("fn_reset_student_attempt", {
-              p_exam_id: this.examId,
-              p_student_id: st.student_id
-            }, { authToken: AuthManager.getToken() });
-            SupabaseClient.invalidateCache();
-            UIManager.toast("تم حذف محاولة الطالب ويمكنه الآن إعادة الاختبار", "success");
-            this.load(true);
-          } catch (err) {
-            UIManager.toast(err.message, "error");
-          }
+          await UIManager.withButtonLoading(btn, async () => {
+            try {
+              await SupabaseClient.rpc("fn_reset_student_attempt", {
+                p_exam_id: this.examId,
+                p_student_id: st.student_id
+              }, { authToken: AuthManager.getToken() });
+              SupabaseClient.invalidateCache();
+              UIManager.toast("تم حذف محاولة الطالب ويمكنه الآن إعادة الاختبار", "success");
+              this.load(true);
+            } catch (err) {
+              UIManager.toast(err.message, "error");
+            }
+          });
         }
       };
 
@@ -3031,7 +3201,7 @@
                   type: "button",
                   className: "btn btn-soft-danger btn-sm",
                   text: "حذف المحاولة / إعادة",
-                  onClick: () => this.resetAttempt(r)
+                  onClick: (e) => this.resetAttempt(r, e.currentTarget)
                 }));
 
                 frag.appendChild(UIManager.el("tr", {}, [
@@ -3057,7 +3227,7 @@
           }
         },
 
-        async resetAttempt(r) {
+        async resetAttempt(r, btn) {
           const ok = await UIManager.confirm(
             "حذف محاولة الطالب",
             `هل تريد حذف اختبار "${r.exam_title}" للطالب "${r.full_name}"؟ سيتم مسح إجاباته ودرجته الحالية ليتمكن من إعادة الاختبار من جديد.`,
@@ -3065,17 +3235,19 @@
             true
           );
           if (!ok) return;
-          try {
-            await SupabaseClient.rpc("fn_reset_student_attempt", {
-              p_exam_id: r.exam_id,
-              p_student_id: r.student_id
-            }, { authToken: AuthManager.getToken() });
-            SupabaseClient.invalidateCache();
-            UIManager.toast("تم حذف محاولة الطالب ويمكنه الآن إعادة الاختبار", "success");
-            this.load(true);
-          } catch (err) {
-            UIManager.toast(err.message, "error");
-          }
+          await UIManager.withButtonLoading(btn, async () => {
+            try {
+              await SupabaseClient.rpc("fn_reset_student_attempt", {
+                p_exam_id: r.exam_id,
+                p_student_id: r.student_id
+              }, { authToken: AuthManager.getToken() });
+              SupabaseClient.invalidateCache();
+              UIManager.toast("تم حذف محاولة الطالب ويمكنه الآن إعادة الاختبار", "success");
+              this.load(true);
+            } catch (err) {
+              UIManager.toast(err.message, "error");
+            }
+          });
         },
 
         renderPagination(pag) {
@@ -3090,62 +3262,61 @@
               className: "btn btn-secondary btn-sm",
               text: "السابق",
               disabled: pag.page <= 1 ? "disabled" : null,
-              onClick: () => { this.page--; this.load(); }
+              onClick: (e) => UIManager.withButtonLoading(e.currentTarget, () => { this.page--; return this.load(); })
             }),
             UIManager.el("button", {
               type: "button",
               className: "btn btn-secondary btn-sm",
               text: "التالي",
               disabled: pag.page >= totalPages ? "disabled" : null,
-              onClick: () => { this.page++; this.load(); }
+              onClick: (e) => UIManager.withButtonLoading(e.currentTarget, () => { this.page++; return this.load(); })
             })
           ]));
         },
 
         async exportExcel() {
           const btn = document.getElementById("export-results-btn");
-          btn.disabled = true;
-          try {
-            const token = AuthManager.getToken();
-            if (this.examId) {
-              const data = await SupabaseClient.callFunction("export-exam-results", {
-                exam_id: this.examId
-              }, { authToken: token, timeoutMs: 45000 });
-              await ExcelExportManager.exportExamResults(data.exam, data.stats, data.rows, false);
-            } else {
-              const stats = await SupabaseClient.rpc("fn_get_all_results_stats", { p_exam_id: null }, { authToken: token });
-              const allRows = [];
-              let offset = 0;
-              const chunk = 1000;
-              while (true) {
-                const batch = await SupabaseClient.rpc("fn_get_all_results_rows", {
-                  p_exam_id: null,
-                  p_search: this.search,
-                  p_status_filter: "completed",
-                  p_limit: chunk,
-                  p_offset: offset
-                }, { authToken: token });
-                for (const r of batch || []) {
-                  allRows.push({
-                    national_id: r.national_id,
-                    full_name: r.full_name,
-                    exam_title: r.exam_title,
-                    score: r.completed ? r.score : null,
-                    status_label: r.completed ? "مكتمل" : "لم يؤد الاختبار",
-                    submitted_at: r.completed ? r.submitted_at : null
-                  });
+          await UIManager.withButtonLoading(btn, async () => {
+            try {
+              const token = AuthManager.getToken();
+              if (this.examId) {
+                const data = await SupabaseClient.callFunction("export-exam-results", {
+                  exam_id: this.examId
+                }, { authToken: token, timeoutMs: 45000 });
+                await ExcelExportManager.exportExamResults(data.exam, data.stats, data.rows, false);
+              } else {
+                const stats = await SupabaseClient.rpc("fn_get_all_results_stats", { p_exam_id: null }, { authToken: token });
+                const allRows = [];
+                let offset = 0;
+                const chunk = 1000;
+                while (true) {
+                  const batch = await SupabaseClient.rpc("fn_get_all_results_rows", {
+                    p_exam_id: null,
+                    p_search: this.search,
+                    p_status_filter: "completed",
+                    p_limit: chunk,
+                    p_offset: offset
+                  }, { authToken: token });
+                  for (const r of batch || []) {
+                    allRows.push({
+                      national_id: r.national_id,
+                      full_name: r.full_name,
+                      exam_title: r.exam_title,
+                      score: r.completed ? r.score : null,
+                      status_label: r.completed ? "مكتمل" : "لم يؤد الاختبار",
+                      submitted_at: r.completed ? r.submitted_at : null
+                    });
+                  }
+                  if (!batch || batch.length < chunk) break;
+                  offset += chunk;
                 }
-                if (!batch || batch.length < chunk) break;
-                offset += chunk;
+                await ExcelExportManager.exportExamResults({ title: "جميع_الاختبارات" }, stats, allRows, true);
               }
-              await ExcelExportManager.exportExamResults({ title: "جميع_الاختبارات" }, stats, allRows, true);
+              UIManager.toast("تم تصدير ملف النتائج بنجاح", "success");
+            } catch (err) {
+              UIManager.toast(err.message, "error");
             }
-            UIManager.toast("تم تصدير ملف النتائج بنجاح", "success");
-          } catch (err) {
-            UIManager.toast(err.message, "error");
-          } finally {
-            btn.disabled = false;
-          }
+          });
         }
       };
 
@@ -3268,21 +3439,21 @@
             return;
           }
 
-          btn.disabled = true;
-          btn.textContent = "جاري التحقق...";
-          try {
-            const payload = { national_id: nid };
-            if (this.urlExamId) payload.exam_id = this.urlExamId;
+          await UIManager.withButtonLoading(btn, async () => {
+            btn.lastChild.textContent = " جاري التحقق...";
+            try {
+              const payload = { national_id: nid };
+              if (this.urlExamId) payload.exam_id = this.urlExamId;
 
-            const data = await SupabaseClient.callFunction("get-exam-access", payload);
-            this.saveActiveSession(data, nid);
-            this.activateExamSession(data, nid);
-          } catch (err) {
-            UIManager.showAlert(alertEl, err.message, "danger");
-          } finally {
-            btn.disabled = false;
-            btn.textContent = "دخول الاختبار";
-          }
+              const data = await SupabaseClient.callFunction("get-exam-access", payload);
+              this.saveActiveSession(data, nid);
+              this.activateExamSession(data, nid);
+            } catch (err) {
+              UIManager.showAlert(alertEl, err.message, "danger");
+            } finally {
+              btn.lastChild.textContent = "دخول الاختبار";
+            }
+          });
         },
 
         renderQuestions() {
@@ -3406,46 +3577,46 @@
           this.submitting = true;
           const btn = document.getElementById("submit-exam-btn");
           const alertEl = document.getElementById("student-exam-alert");
-          btn.disabled = true;
-          btn.textContent = "جاري الإرسال...";
 
           const answersPayload = ExamSessionManager.questions.map((q) => ({
             question_id: q.id,
             selected_answer: ExamSessionManager.answers[q.id]
           }));
 
-          try {
-            const res = await SupabaseClient.callFunction("submit-exam", {
-              session_token: ExamSessionManager.sessionToken,
-              exam_id: ExamSessionManager.examId,
-              idempotency_key: idempotencyKey,
-              answers: answersPayload
-            }, { timeoutMs: 25000 });
+          await UIManager.withButtonLoading(btn, async () => {
+            btn.lastChild.textContent = " جاري الإرسال...";
+            try {
+              const res = await SupabaseClient.callFunction("submit-exam", {
+                session_token: ExamSessionManager.sessionToken,
+                exam_id: ExamSessionManager.examId,
+                idempotency_key: idempotencyKey,
+                answers: answersPayload
+              }, { timeoutMs: 25000 });
 
-            this.pendingIdempotencyKey = null;
-            ExamSessionManager.clearDraft();
-            document.getElementById("view-student").classList.remove("exam-active");
-            document.getElementById("student-exam-section").classList.add("hidden");
-            document.getElementById("student-portal-footer").classList.add("hidden");
-            document.getElementById("student-success-section").classList.remove("hidden");
-            document.getElementById("submission-timestamp").textContent = `وقت التسجيل: ${UIManager.formatDate(res.submitted_at)}`;
-            UIManager.refreshIcons();
-          } catch (err) {
-            if (err.code === "NETWORK_ERROR" || err.code === "TIMEOUT") {
-              UIManager.showAlert(
-                alertEl,
-                "انقطع الاتصال أثناء الإرسال. إجاباتك محفوظة محليًا، وسيتم إعادة التحقق عند عودة الاتصال أو يمكنك الضغط على إرسال مرة أخرى.",
-                "warning"
-              );
-            } else {
               this.pendingIdempotencyKey = null;
-              UIManager.showAlert(alertEl, err.message, "danger");
+              ExamSessionManager.clearDraft();
+              document.getElementById("view-student").classList.remove("exam-active");
+              document.getElementById("student-exam-section").classList.add("hidden");
+              document.getElementById("student-portal-footer").classList.add("hidden");
+              document.getElementById("student-success-section").classList.remove("hidden");
+              document.getElementById("submission-timestamp").textContent = `وقت التسجيل: ${UIManager.formatDate(res.submitted_at)}`;
+              UIManager.refreshIcons();
+            } catch (err) {
+              if (err.code === "NETWORK_ERROR" || err.code === "TIMEOUT") {
+                UIManager.showAlert(
+                  alertEl,
+                  "انقطع الاتصال أثناء الإرسال. إجاباتك محفوظة محليًا، وسيتم إعادة التحقق عند عودة الاتصال أو يمكنك الضغط على إرسال مرة أخرى.",
+                  "warning"
+                );
+              } else {
+                this.pendingIdempotencyKey = null;
+                UIManager.showAlert(alertEl, err.message, "danger");
+              }
+            } finally {
+              btn.lastChild.textContent = "إرسال الاختبار";
+              this.submitting = false;
             }
-            btn.disabled = false;
-            btn.textContent = "إرسال الاختبار";
-          } finally {
-            this.submitting = false;
-          }
+          });
         }
       };
 
@@ -3480,18 +3651,17 @@
             const alertEl = document.getElementById("admin-login-alert");
             const btn = document.getElementById("admin-login-btn");
             UIManager.hideAlert(alertEl);
-            btn.disabled = true;
-            try {
-              await AuthManager.login(
-                document.getElementById("admin-username").value.trim(),
-                document.getElementById("admin-password").value
-              );
-              this.showAdminApp();
-            } catch (err) {
-              UIManager.showAlert(alertEl, err.message, "danger");
-            } finally {
-              btn.disabled = false;
-            }
+            await UIManager.withButtonLoading(btn, async () => {
+              try {
+                await AuthManager.login(
+                  document.getElementById("admin-username").value.trim(),
+                  document.getElementById("admin-password").value
+                );
+                this.showAdminApp();
+              } catch (err) {
+                UIManager.showAlert(alertEl, err.message, "danger");
+              }
+            });
           });
 
           document.getElementById("admin-logout-btn").addEventListener("click", () => AuthManager.logout());
