@@ -1019,9 +1019,11 @@
       pointer-events: auto;
       display: inline-flex;
       align-items: center;
+      justify-content: center;
+      text-align: center;
       gap: 0.65rem;
-      min-width: 260px;
-      max-width: min(460px, calc(100vw - 2rem));
+      min-width: 280px;
+      max-width: min(680px, calc(100vw - 2rem));
       background: #0f172a;
       color: #fff;
       padding: 0.85rem 1.2rem;
@@ -1407,8 +1409,6 @@
         <div class="toolbar">
           <h2 style="margin: 0; font-size: 1.3rem;">إنشاء اختبار جديد</h2>
         </div>
-
-        <div id="create-exam-alert" class="alert hidden" role="alert"></div>
 
         <form id="create-exam-form" class="card">
           <div class="form-group">
@@ -2400,9 +2400,7 @@
           bindDropzone("students-dropzone", "students-excel-input", "students-file-label", "اضغط لاختيار ملف الطلاب (.xlsx)");
 
           document.getElementById("questions-excel-input").addEventListener("change", async (e) => {
-            const alertEl = document.getElementById("create-exam-alert");
             const saveBtn = document.getElementById("save-new-exam-btn");
-            UIManager.hideAlert(alertEl);
             this.parsedQuestions = null;
             saveBtn.disabled = true;
 
@@ -2414,7 +2412,6 @@
               saveBtn.disabled = false;
               UIManager.toast(`تم تحميل ${qs.length} أسئلة بنجاح`, "success");
             } catch (err) {
-              UIManager.showAlert(alertEl, err.message, "danger");
               UIManager.toast(err.message, "error");
             }
           });
@@ -2429,7 +2426,6 @@
               this.parsedStudents = res.accepted;
               UIManager.toast(`تم تجهيز ${res.accepted.length} طالب للاستيراد`, "success");
             } catch (err) {
-              UIManager.showAlert(document.getElementById("create-exam-alert"), err.message, "danger");
               UIManager.toast(err.message, "error");
             }
           });
@@ -2442,16 +2438,13 @@
 
         async handleCreateExam() {
           const title = document.getElementById("new-exam-title").value.trim();
-          const alertEl = document.getElementById("create-exam-alert");
           const btn = document.getElementById("save-new-exam-btn");
 
           if (title.length < 2) {
-            UIManager.showAlert(alertEl, "اسم الاختبار يجب أن لا يقل عن حرفين.", "danger");
             UIManager.toast("اسم الاختبار يجب أن لا يقل عن حرفين.", "warning");
             return;
           }
           if (!this.parsedQuestions || this.parsedQuestions.length !== 10) {
-            UIManager.showAlert(alertEl, "الرجاء رفع ملف أسئلة صحيح يحتوي على 10 أسئلة.", "danger");
             UIManager.toast("الرجاء رفع ملف أسئلة صحيح يحتوي على 10 أسئلة.", "warning");
             return;
           }
@@ -2477,9 +2470,7 @@
               created = true;
               AppRouter.switchAdminTab("exams");
             } catch (err) {
-              UIManager.showAlert(alertEl, err.message, "danger");
               UIManager.toast(err.message, "error");
-              alertEl.scrollIntoView({ behavior: "smooth", block: "center" });
             }
           });
           if (created) btn.disabled = true;
