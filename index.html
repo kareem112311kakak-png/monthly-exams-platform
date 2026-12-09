@@ -2425,15 +2425,8 @@
               UIManager.el("span", { className: "exam-meta-pill", text: `الأسئلة: ${ex.questions_count ?? 10}` }),
               UIManager.el("span", { className: "exam-meta-pill", text: `المصرح لهم: ${ex.authorized_count ?? 0}` }),
               UIManager.el("span", { className: "exam-meta-pill", text: `المكتملون: ${ex.submitted_count ?? 0}` }),
-              UIManager.el("span", { className: "exam-meta-pill", text: `المتبقي: ${ex.pending_count ?? 0}` }),
-              UIManager.el("span", { className: "exam-meta-pill", text: `الإنشاء: ${UIManager.formatDate(ex.created_at)}` })
+              UIManager.el("span", { className: "exam-meta-pill", text: `المتبقي: ${ex.pending_count ?? 0}` })
             ];
-            if (ex.published_at) {
-              metaItems.push(UIManager.el("span", { className: "exam-meta-pill", text: `الفتح: ${UIManager.formatDate(ex.published_at)}` }));
-            }
-            if (ex.closed_at) {
-              metaItems.push(UIManager.el("span", { className: "exam-meta-pill", text: `الإغلاق: ${UIManager.formatDate(ex.closed_at)}` }));
-            }
 
             const titleAndStatus = UIManager.el("div", { className: "exam-title-cell" }, [
               UIManager.el("div", { className: "exam-title-row" }, [
